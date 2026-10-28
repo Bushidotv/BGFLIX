@@ -1,0 +1,24 @@
+[
+    {
+        "iconUrl": "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png?v=2",
+        "fileHash": "sha256-d6baa7dd3feed56bb6daf15ade9a03f18dd6cec793f2cac9568b9dcb9cdf209a",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/Bushidotv/BGFLIX",
+        "fileSize": 100510,
+        "status": 1,
+        "language": "bg",
+        "authors": [
+            "BGFLIX"
+        ],
+        "tvTypes": [
+            "Live",
+            "Movie",
+            "TvSeries"
+        ],
+        "version": 51,
+        "internalName": "BGFLIX",
+        "description": "BGFLIX - \u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 \u0422\u0435\u043b\u0435\u0432\u0438\u0437\u0438\u043e\u043d\u043d\u0438 \u041a\u0430\u043d\u0430\u043b\u0438, \u0424\u0438\u043b\u043c\u0438 \u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438.",
+        "url": "https://raw.githubusercontent.com/Bushidotv/BGFLIX/builds/BGFLIX.cs3",
+        "name": "BGFLIX"
+    }
+]
