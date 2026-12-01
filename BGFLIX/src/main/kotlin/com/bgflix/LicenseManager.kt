@@ -24,7 +24,7 @@ object LicenseManager {
     private const val KEY_LICENSE = "license_key"
     private const val KEY_CACHED_VALID = "cached_valid"
     private const val KEY_CACHED_TIME = "cached_time"
-    private const val CACHE_DURATION_MS = 5 * 60 * 1000L // 5 minutes
+    private const val CACHE_DURATION_MS = 0L // 0ms: instant server check
 
     private const val VERIFY_URL = "https://bgflix-license.vercel.app/validate_license"
 
