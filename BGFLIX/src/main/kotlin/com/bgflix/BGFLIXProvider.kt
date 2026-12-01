@@ -431,17 +431,6 @@ class BGFLIXProvider : MainAPI() {
             }
         } catch (e: Exception) { }
 
-        // 4. Search Filmifen
-        try {
-            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
-            val searchUrl = "$filmifenUrl/index.php?do=search&subaction=search&story=$encoded"
-            val movieHtml = app.get(searchUrl, headers = movieHeaders).text
-            val movieDoc = Jsoup.parse(movieHtml)
-
-            movieDoc.select(".item-poster, .item.grid-item, #dle-content a.item").forEach { el ->
-                el.toFilmifenSearchResult()?.let { results.add(it) }
-            }
-        } catch (e: Exception) { }
 
         return results
     }
