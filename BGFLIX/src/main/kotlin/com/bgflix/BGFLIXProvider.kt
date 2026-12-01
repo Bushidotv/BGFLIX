@@ -769,13 +769,47 @@ class BGFLIXProvider : MainAPI() {
         episode: Int? = null,
         subtitleCallback: (SubtitleFile) -> Unit
     ) {
+        // 1. OpenSubtitles v3 (fast, WEB-DL/BluRay synced to English streams)
+        try {
+            val osUrl = if (season != null && episode != null) {
+                "https://opensubtitles-v3.strem.io/subtitles/series/$imdbId:$season:$episode.json"
+            } else {
+                "https://opensubtitles-v3.strem.io/subtitles/movie/$imdbId.json"
+            }
+            val osResp = app.get(osUrl, timeout = 8).text
+            val osJson = JSONObject(osResp)
+            val osArr = osJson.optJSONArray("subtitles")
+            if (osArr != null) {
+                var osCount = 0
+                for (i in 0 until osArr.length()) {
+                    val item = osArr.optJSONObject(i) ?: continue
+                    val lang = item.optString("lang", "")
+                    if (!lang.equals("bul", ignoreCase = true)) continue
+                    val subUrl = item.optString("url", "")
+                    val relName = item.optString("movieReleaseName", "")
+                        .ifBlank { item.optString("subtitleFileName", "Sync") }
+                    if (subUrl.isNotBlank()) {
+                        subtitleCallback.invoke(
+                            SubtitleFile(
+                                lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OpenSubs - $relName)",
+                                url = subUrl
+                            )
+                        )
+                        osCount++
+                        if (osCount >= 8) break
+                    }
+                }
+            }
+        } catch (e: Exception) { }
+
+        // 2. Bulgarian Subs Addon (Subs.sab / Subsunacs / SubsLand)
         try {
             val subUrl = if (season != null && episode != null) {
                 "https://bulgarian-subs-addon.onrender.com/subtitles/series/$imdbId:$season:$episode.json"
             } else {
                 "https://bulgarian-subs-addon.onrender.com/subtitles/movie/$imdbId.json"
             }
-            val subResp = app.get(subUrl, timeout = 4).text
+            val subResp = app.get(subUrl, timeout = 10).text
             val json = JSONObject(subResp)
             val subArr = json.optJSONArray("subtitles") ?: return
             for (i in 0 until subArr.length()) {
@@ -1079,22 +1113,15 @@ class BGFLIXProvider : MainAPI() {
             } catch (e: Exception) { "" }
         }
 
-        // 1. RecTV — Primary high-quality source (1920x1040 Full HD direct HLS, instant load)
-        try {
-            val recFound = loadRecTvLinks(title, type, season, episode, callback)
-            if (recFound) foundAny = true
-        } catch (e: Exception) { }
-
-        // 2. Fetch Bulgarian subtitles (fast timeout so it never blocks playback)
+        // 1. Fetch Bulgarian subtitles (OpenSubtitles + BG Subs Addon)
         try {
             fetchBulgarianSubtitles(imdbId, season, episode, subtitleCallback)
         } catch (e: Exception) { }
 
-        // 3. VixSrc Direct High-Speed HLS Streams (Fallback when RecTV has no match)
-        if (!foundAny) {
+        // 2. VixSrc Primary English HLS Source (only add &h=1 if canPlayFHD = true, otherwise 403!)
         try {
             val vixHeaders = mapOf(
-                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
                 "Referer" to "https://vixsrc.to/"
             )
             val vixApiUrl = if (type == "series" && season != null && episode != null) {
@@ -1113,34 +1140,32 @@ class BGFLIXProvider : MainAPI() {
                 val tokenMatch = Regex("""["']token["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
                 val expiresMatch = Regex("""["']expires["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
                 val urlMatch = Regex("""url:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
+                val canFhd = embedHtml.contains("window.canPlayFHD = true")
 
                 if (!tokenMatch.isNullOrBlank() && !expiresMatch.isNullOrBlank() && !urlMatch.isNullOrBlank()) {
-                    val m3u8Url = "$urlMatch.m3u8?token=$tokenMatch&expires=$expiresMatch&h=1&lang=en"
+                    val fhdParam = if (canFhd) "&h=1" else ""
+                    val m3u8Url = "$urlMatch.m3u8?token=$tokenMatch&expires=$expiresMatch$fhdParam&lang=en"
                     val streamHeaders = mapOf(
-                        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
                         "Referer" to embedUrl
                     )
 
-                    // Pass master M3U8 directly - do NOT use M3u8Helper.generateM3u8
-                    // The master playlist points variants to vixsrc.to, so ExoPlayer
-                    // resolves the AES-128 key URI /storage/enc.key correctly
                     callback.invoke(
                         newExtractorLink(
                             source = name,
-                            name = "$name - 1080p Ultra HD",
+                            name = if (canFhd) "$name - 1080p Full HD (EN)" else "$name - 720p HD (EN)",
                             url = m3u8Url,
                             type = ExtractorLinkType.M3U8
                         ) {
                             this.referer = embedUrl
                             this.headers = streamHeaders
-                            this.quality = Qualities.P1080.value
+                            this.quality = if (canFhd) Qualities.P1080.value else Qualities.P720.value
                         }
                     )
                     foundAny = true
                 }
             }
         } catch (e: Exception) { }
-        } // end VixSrc fallback
 
         // 4. VidSrc.me (secondary fallback)
         if (!foundAny) {
