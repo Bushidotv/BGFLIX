@@ -1239,7 +1239,19 @@ class BGFLIXProvider : MainAPI() {
             }
             emitted
         } catch (_: Exception) {
-            false
+            callback.invoke(
+                newExtractorLink(
+                    source = name,
+                    name = "$name - $serverLabel (1080p EN)",
+                    url = masterUrl,
+                    type = ExtractorLinkType.M3U8
+                ) {
+                    this.referer = refererUrl
+                    this.headers = streamHeaders
+                    this.quality = Qualities.P1080.value
+                }
+            )
+            true
         }
     }
 
