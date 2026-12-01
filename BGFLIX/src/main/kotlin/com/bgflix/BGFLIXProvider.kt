@@ -11,8 +11,15 @@ import org.json.JSONArray
 import okhttp3.Interceptor
 import java.security.MessageDigest
 import java.util.UUID
+import android.util.Base64
+import java.net.URI
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 
 class BGFLIXProvider : MainAPI() {
     override var mainUrl = "https://v3-cinemeta.strem.io"
@@ -630,7 +637,7 @@ class BGFLIXProvider : MainAPI() {
         }
 
         val tmdbId = meta.optInt("moviedb_id", 0)
-        val dataPayload = "$imdbId|$tmdbId|$type|$name"
+        val dataPayload = "$imdbId|$tmdbId|$type|$name|${year ?: 0}"
 
         val plot = buildString {
             if (imdbRating.isNotBlank()) append("\u2b50 IMDb: $imdbRating\n")
@@ -653,7 +660,7 @@ class BGFLIXProvider : MainAPI() {
 
                 if (season <= 0 || episode <= 0) continue
 
-                val epData = "$imdbId|$tmdbId|series|$season|$episode|$name"
+                val epData = "$imdbId|$tmdbId|series|$season|$episode|$name|${year ?: 0}"
 
                 episodes.add(
                     newEpisode(epData) {
@@ -769,70 +776,98 @@ class BGFLIXProvider : MainAPI() {
         episode: Int? = null,
         subtitleCallback: (SubtitleFile) -> Unit
     ) {
-        // 1. OpenSubtitles v3 (fast, WEB-DL/BluRay synced to English streams)
-        try {
-            val osUrl = if (season != null && episode != null) {
-                "https://opensubtitles-v3.strem.io/subtitles/series/$imdbId:$season:$episode.json"
-            } else {
-                "https://opensubtitles-v3.strem.io/subtitles/movie/$imdbId.json"
-            }
-            val osResp = app.get(osUrl, timeout = 8).text
-            val osJson = JSONObject(osResp)
-            val osArr = osJson.optJSONArray("subtitles")
-            if (osArr != null) {
-                var osCount = 0
-                for (i in 0 until osArr.length()) {
-                    val item = osArr.optJSONObject(i) ?: continue
-                    val lang = item.optString("lang", "")
-                    if (!lang.equals("bul", ignoreCase = true)) continue
-                    val subUrl = item.optString("url", "")
-                    val relName = item.optString("movieReleaseName", "")
-                        .ifBlank { item.optString("subtitleFileName", "Sync") }
-                    if (subUrl.isNotBlank()) {
-                        subtitleCallback.invoke(
-                            SubtitleFile(
-                                lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OpenSubs - $relName)",
-                                url = subUrl
-                            )
-                        )
-                        osCount++
-                        if (osCount >= 8) break
+        coroutineScope {
+            val homesJob = async {
+                try {
+                    val url = if (season != null && episode != null) {
+                        "https://opensubtitles.stremio.homes/bg/ai-translated=true|from=all|auto-adjustment=true/subtitles/series/$imdbId:$season:$episode.json"
+                    } else {
+                        "https://opensubtitles.stremio.homes/bg/ai-translated=true|from=all|auto-adjustment=true/subtitles/movie/$imdbId.json"
                     }
-                }
+                    val resp = app.get(url, timeout = 8).text
+                    val arr = JSONObject(resp).optJSONArray("subtitles") ?: return@async
+                    for (i in 0 until minOf(arr.length(), 10)) {
+                        val item = arr.optJSONObject(i) ?: continue
+                        val subUrl = item.optString("url", "")
+                        val title = item.optString("title", "Sync")
+                        val aiTag = if (item.optBoolean("ai_translated", false)) " [AI-Sync]" else ""
+                        if (subUrl.isNotBlank()) {
+                            subtitleCallback.invoke(
+                                SubtitleFile(
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438$aiTag ($title)",
+                                    url = subUrl
+                                )
+                            )
+                        }
+                    }
+                } catch (_: Exception) { }
             }
-        } catch (e: Exception) { }
 
-        // 2. Bulgarian Subs Addon (Subs.sab / Subsunacs / SubsLand)
-        try {
-            val subUrl = if (season != null && episode != null) {
-                "https://bulgarian-subs-addon.onrender.com/subtitles/series/$imdbId:$season:$episode.json"
-            } else {
-                "https://bulgarian-subs-addon.onrender.com/subtitles/movie/$imdbId.json"
+            val osV3Job = async {
+                try {
+                    val osUrl = if (season != null && episode != null) {
+                        "https://opensubtitles-v3.strem.io/subtitles/series/$imdbId:$season:$episode.json"
+                    } else {
+                        "https://opensubtitles-v3.strem.io/subtitles/movie/$imdbId.json"
+                    }
+                    val osResp = app.get(osUrl, timeout = 8).text
+                    val osArr = JSONObject(osResp).optJSONArray("subtitles") ?: return@async
+                    var osCount = 0
+                    for (i in 0 until osArr.length()) {
+                        val item = osArr.optJSONObject(i) ?: continue
+                        val lang = item.optString("lang", "")
+                        if (!lang.equals("bul", ignoreCase = true)) continue
+                        val subUrl = item.optString("url", "")
+                        val relName = item.optString("movieReleaseName", "")
+                            .ifBlank { item.optString("subtitleFileName", "Sync") }
+                        if (subUrl.isNotBlank()) {
+                            subtitleCallback.invoke(
+                                SubtitleFile(
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OSv3 - $relName)",
+                                    url = subUrl
+                                )
+                            )
+                            osCount++
+                            if (osCount >= 8) break
+                        }
+                    }
+                } catch (_: Exception) { }
             }
-            val subResp = app.get(subUrl, timeout = 10).text
-            val json = JSONObject(subResp)
-            val subArr = json.optJSONArray("subtitles") ?: return
-            for (i in 0 until subArr.length()) {
-                val item = subArr.optJSONObject(i) ?: continue
-                val rawSubUrl = item.optString("url")
-                val subName = item.optString("name", "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438")
-                val subId = item.optString("id", "")
-                val srcTag = when {
-                    subId.contains("sab", ignoreCase = true) -> "Subs.sab"
-                    subId.contains("unacs", ignoreCase = true) -> "Subsunacs"
-                    subId.contains("land", ignoreCase = true) -> "SubsLand"
-                    else -> "BG"
-                }
-                if (rawSubUrl.isNotBlank()) {
-                    subtitleCallback.invoke(
-                        SubtitleFile(
-                            lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag - $subName)",
-                            url  = rawSubUrl
-                        )
-                    )
-                }
+
+            val bgAddonJob = async {
+                try {
+                    val subUrl = if (season != null && episode != null) {
+                        "https://bulgarian-subs-addon.onrender.com/subtitles/series/$imdbId:$season:$episode.json"
+                    } else {
+                        "https://bulgarian-subs-addon.onrender.com/subtitles/movie/$imdbId.json"
+                    }
+                    val subResp = app.get(subUrl, timeout = 10).text
+                    val subArr = JSONObject(subResp).optJSONArray("subtitles") ?: return@async
+                    for (i in 0 until subArr.length()) {
+                        val item = subArr.optJSONObject(i) ?: continue
+                        val rawSubUrl = item.optString("url")
+                        val subName = item.optString("name", "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438")
+                        val subId = item.optString("id", "")
+                        val srcTag = when {
+                            subId.contains("sab", ignoreCase = true) -> "Subs.sab"
+                            subId.contains("unacs", ignoreCase = true) -> "Subsunacs"
+                            subId.contains("land", ignoreCase = true) -> "SubsLand"
+                            else -> "BG"
+                        }
+                        if (rawSubUrl.isNotBlank()) {
+                            subtitleCallback.invoke(
+                                SubtitleFile(
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag - $subName)",
+                                    url = rawSubUrl
+                                )
+                            )
+                        }
+                    }
+                } catch (_: Exception) { }
             }
-        } catch (e: Exception) { }
+
+            listOf(homesJob, osV3Job, bgAddonJob).awaitAll()
+        }
     }
 
     override suspend fun loadLinks(
@@ -1089,6 +1124,285 @@ class BGFLIXProvider : MainAPI() {
         return found
     }
 
+    private suspend fun emitHlsVariants(
+        serverLabel: String,
+        masterUrl: String,
+        refererUrl: String,
+        streamHeaders: Map<String, String>,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        return try {
+            val playlistText = app.get(masterUrl, headers = streamHeaders, timeout = 8).text
+            if (!playlistText.contains("#EXTM3U")) {
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = "$name - $serverLabel (1080p EN)",
+                        url = masterUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = refererUrl
+                        this.headers = streamHeaders
+                        this.quality = Qualities.P1080.value
+                    }
+                )
+                return true
+            }
+
+            // Separate audio tracks (e.g. Light server with ENGLISH 5.1 DEFAULT=YES):
+            // pass master playlist directly so ExoPlayer keeps English audio track and offers quality selection
+            if (playlistText.contains("TYPE=AUDIO", ignoreCase = true)) {
+                val has4k = playlistText.contains("3840x2160") || playlistText.contains("2160p")
+                val has1080 = playlistText.contains("1920x1080") || playlistText.contains("1080p")
+                val topQ = when {
+                    has4k -> Qualities.P2160.value
+                    has1080 -> Qualities.P1080.value
+                    else -> Qualities.P720.value
+                }
+                val qTag = when {
+                    has4k -> "4K / 1080p"
+                    has1080 -> "1080p Full HD"
+                    else -> "720p HD"
+                }
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = "$name - $serverLabel ($qTag EN)",
+                        url = masterUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = refererUrl
+                        this.headers = streamHeaders
+                        this.quality = topQ
+                    }
+                )
+                return true
+            }
+
+            // Single-bitrate VOD playlist (e.g. Polaris /1080p.m3u8)
+            if (!playlistText.contains("#EXT-X-STREAM-INF")) {
+                val is1080 = masterUrl.contains("1080")
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = "$name - $serverLabel (${if (is1080) "1080p Full HD" else "HD"} EN)",
+                        url = masterUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = refererUrl
+                        this.headers = streamHeaders
+                        this.quality = if (is1080) Qualities.P1080.value else Qualities.P720.value
+                    }
+                )
+                return true
+            }
+
+            // Muxed multi-variant master playlist (e.g. Sirius, Nebula): split every resolution into CloudStream selector!
+            val lines = playlistText.lines()
+            val masterUri = URI(masterUrl)
+            var emitted = false
+            for (idx in lines.indices) {
+                val line = lines[idx].trim()
+                if (!line.startsWith("#EXT-X-STREAM-INF")) continue
+                val nextLine = lines.drop(idx + 1).firstOrNull { it.trim().isNotEmpty() && !it.trim().startsWith("#") }?.trim() ?: continue
+                val variantUrl = masterUri.resolve(nextLine).toString()
+
+                val resMatch = Regex("""RESOLUTION=\d+x(\d+)""").find(line)?.groupValues?.get(1)?.toIntOrNull()
+                val height = resMatch ?: when {
+                    line.contains("2160") || nextLine.contains("2160") -> 2160
+                    line.contains("1080") || nextLine.contains("1080") -> 1080
+                    line.contains("720") || nextLine.contains("720") -> 720
+                    line.contains("480") || nextLine.contains("480") -> 480
+                    else -> 720
+                }
+                val (qVal, qStr) = when {
+                    height >= 2000 -> Qualities.P2160.value to "4K 2160p"
+                    height >= 1000 -> Qualities.P1080.value to "1080p Full HD"
+                    height >= 700 -> Qualities.P720.value to "720p HD"
+                    height >= 450 -> Qualities.P480.value to "480p"
+                    else -> Qualities.P360.value to "360p"
+                }
+
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = "$name - $serverLabel ($qStr EN)",
+                        url = variantUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = refererUrl
+                        this.headers = streamHeaders
+                        this.quality = qVal
+                    }
+                )
+                emitted = true
+            }
+            emitted
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private suspend fun loadCinejoyLinks(
+        title: String,
+        type: String,
+        year: Int?,
+        imdbId: String,
+        tmdbId: Int,
+        season: Int?,
+        episode: Int?,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val cinejoyBase = "https://cinejoy.pk"
+        val cinejoyApi = "https://api.wing.st"
+        val encDecApi = "https://enc-dec.app/api"
+        val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+        val cjHeaders = mapOf(
+            "Accept" to "*/*",
+            "Origin" to cinejoyBase,
+            "Referer" to "$cinejoyBase/",
+            "User-Agent" to ua
+        )
+        val streamHeaders = mapOf(
+            "User-Agent" to ua,
+            "Referer" to "$cinejoyBase/",
+            "Origin" to cinejoyBase
+        )
+
+        val apiType = if (type == "series") "series" else "movie"
+        val servers = try {
+            val srvJson = JSONObject(app.get("$cinejoyApi/servers", headers = cjHeaders, timeout = 6).text)
+            val arr = srvJson.optJSONArray("servers") ?: JSONArray()
+            val list = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val sname = obj.optString("name", "")
+                if (sname.isNotBlank() && obj.optString("status", "ok") == "ok") {
+                    list.add(sname)
+                }
+            }
+            list.ifEmpty { listOf("Sirius", "Light", "Polaris", "Nebula") }
+        } catch (_: Exception) {
+            listOf("Sirius", "Light", "Polaris", "Nebula")
+        }
+
+        // Order Sirius & Light & Polaris first for fastest 1080p/4K English playback
+        val preferredOrder = listOf("Sirius", "Polaris", "Light", "Nebula")
+        val orderedServers = preferredOrder.filter { it in servers } + servers.filter { it !in preferredOrder }
+        val encTitle = URLEncoder.encode(title, "UTF-8")
+
+        val results = coroutineScope {
+            orderedServers.map { srv ->
+                async {
+                    try {
+                        val targetUrl = buildString {
+                            append("$cinejoyApi/?title=$encTitle&type=$apiType")
+                            if (year != null && year > 0) append("&year=$year")
+                            append("&imdb=$imdbId")
+                            if (tmdbId > 0) append("&tmdb=$tmdbId")
+                            append("&server=$srv")
+                            if (apiType == "series" && season != null && episode != null) {
+                                append("&season=$season&episode=$episode")
+                            }
+                        }
+
+                        val encResText = app.get(
+                            "$encDecApi/enc-cinejoy?url=${URLEncoder.encode(targetUrl, "UTF-8")}",
+                            timeout = 8
+                        ).text
+                        val encJson = JSONObject(encResText)
+                        if (encJson.optInt("status", 0) != 200) return@async false
+                        val resObj = encJson.optJSONObject("result") ?: return@async false
+                        val encDataStr = resObj.optString("data", "")
+                        val state = resObj.optString("state", "")
+                        if (encDataStr.isBlank() || state.isBlank()) return@async false
+
+                        val padded = encDataStr + "=".repeat((4 - encDataStr.length % 4) % 4)
+                        val decodedData = Base64.decode(padded, Base64.URL_SAFE)
+                        val requestBody = decodedData.toRequestBody("application/octet-stream".toMediaTypeOrNull())
+
+                        val encPostResp = app.post(
+                            "$cinejoyApi/g",
+                            requestBody = requestBody,
+                            headers = cjHeaders,
+                            timeout = 10
+                        )
+                        val encBytes = encPostResp.okhttpResponse.body.bytes()
+                        val b64Encrypted = Base64.encodeToString(
+                            encBytes,
+                            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+                        )
+
+                        val decResText = app.post(
+                            "$encDecApi/dec-cinejoy",
+                            json = mapOf("text" to b64Encrypted, "state" to state),
+                            timeout = 10
+                        ).text
+                        val decJson = JSONObject(decResText)
+                        val dataObj = decJson.optJSONObject("result")?.optJSONObject("data") ?: return@async false
+                        val streamArr = dataObj.optJSONArray("stream") ?: return@async false
+
+                        var anySrv = false
+                        for (i in 0 until streamArr.length()) {
+                            val st = streamArr.optJSONObject(i) ?: continue
+                            val stType = st.optString("type", "")
+                            val playlist = st.optString("playlist", "")
+                            if (stType == "hls" && playlist.isNotBlank()) {
+                                if (emitHlsVariants(srv, playlist, "$cinejoyBase/", streamHeaders, callback)) {
+                                    anySrv = true
+                                }
+                            } else if (stType == "file") {
+                                val quals = st.optJSONObject("qualities")
+                                quals?.keys()?.forEach { qKey ->
+                                    val fUrl = quals.optJSONObject(qKey)?.optString("url", "") ?: ""
+                                    if (fUrl.startsWith("http")) {
+                                        val qVal = when (qKey.lowercase()) {
+                                            "4k", "2160" -> Qualities.P2160.value
+                                            "1080" -> Qualities.P1080.value
+                                            "720" -> Qualities.P720.value
+                                            "480" -> Qualities.P480.value
+                                            else -> Qualities.Unknown.value
+                                        }
+                                        callback.invoke(
+                                            newExtractorLink(
+                                                source = name,
+                                                name = "$name - $srv ($qKey EN)",
+                                                url = fUrl,
+                                                type = if (fUrl.contains(".m3u8")) ExtractorLinkType.M3U8 else INFER_TYPE
+                                            ) {
+                                                this.referer = "$cinejoyBase/"
+                                                this.headers = streamHeaders
+                                                this.quality = qVal
+                                            }
+                                        )
+                                        anySrv = true
+                                    }
+                                }
+                            }
+
+                            val caps = st.optJSONArray("captions")
+                            if (caps != null) {
+                                for (c in 0 until caps.length()) {
+                                    val cap = caps.optJSONObject(c) ?: continue
+                                    val cUrl = cap.optString("url", "")
+                                    val cLang = cap.optString("language", cap.optString("id", ""))
+                                    if (cUrl.isNotBlank() && (cLang.contains("bg", true) || cLang.contains("bul", true))) {
+                                        subtitleCallback.invoke(SubtitleFile(lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srv)", url = cUrl))
+                                    }
+                                }
+                            }
+                        }
+                        anySrv
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+            }.awaitAll()
+        }
+        return results.any { it }
+    }
+
     private suspend fun loadHDLinks(
         data: String,
         subtitleCallback: (SubtitleFile) -> Unit,
@@ -1101,73 +1415,96 @@ class BGFLIXProvider : MainAPI() {
 
         val parts = data.split("|")
         val type = if (parts.getOrNull(2) == "movie") "movie" else if (data.contains("series")) "series" else "movie"
-        val season = parts.getOrNull(3)?.toIntOrNull()
-        val episode = parts.getOrNull(4)?.toIntOrNull()
-        val rawTitle = if (type == "series") parts.getOrNull(5) else parts.getOrNull(3)
+        var tmdbId = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        val season = if (type == "series") parts.getOrNull(3)?.toIntOrNull() else null
+        val episode = if (type == "series") parts.getOrNull(4)?.toIntOrNull() else null
+        var title = (if (type == "series") parts.getOrNull(5) else parts.getOrNull(3)) ?: ""
+        var year = (if (type == "series") parts.getOrNull(6) else parts.getOrNull(4))?.toIntOrNull()?.takeIf { it > 0 }
 
-        // Get movie title for RecTV lookup
-        val title = if (!rawTitle.isNullOrBlank()) rawTitle else {
+        // Resolve canonical English title, tmdbId, and year from Cinemeta if missing (e.g. Filmifen)
+        if (tmdbId <= 0 || title.isBlank() || year == null) {
             try {
-                val metaResp = app.get("$mainUrl/meta/$type/$imdbId.json", headers = commonHeaders, timeout = 3).text
-                JSONObject(metaResp).getJSONObject("meta").optString("name", "")
-            } catch (e: Exception) { "" }
+                val metaResp = app.get("$mainUrl/meta/$type/$imdbId.json", headers = commonHeaders, timeout = 5).text
+                val meta = JSONObject(metaResp).getJSONObject("meta")
+                if (title.isBlank()) title = meta.optString("name", "")
+                if (tmdbId <= 0) tmdbId = meta.optInt("moviedb_id", 0)
+                if (year == null) {
+                    val yStr = (meta.optString("year", "").ifBlank { meta.optString("releaseInfo", "") }).trim()
+                    year = yStr.take(4).toIntOrNull()
+                }
+            } catch (_: Exception) { }
         }
 
-        // 1. Fetch Bulgarian subtitles (OpenSubtitles + BG Subs Addon)
-        try {
-            fetchBulgarianSubtitles(imdbId, season, episode, subtitleCallback)
-        } catch (e: Exception) { }
-
-        // 2. VixSrc Primary English HLS Source (only add &h=1 if canPlayFHD = true, otherwise 403!)
-        try {
-            val vixHeaders = mapOf(
-                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-                "Referer" to "https://vixsrc.to/"
-            )
-            val vixApiUrl = if (type == "series" && season != null && episode != null) {
-                "https://vixsrc.to/api/tv/$imdbId/$season/$episode"
-            } else {
-                "https://vixsrc.to/api/movie/$imdbId"
+        // Run synced Bulgarian subtitles + 4K/1080p English Cinejoy servers concurrently
+        coroutineScope {
+            val subJob = async {
+                try {
+                    fetchBulgarianSubtitles(imdbId, season, episode, subtitleCallback)
+                } catch (_: Exception) { }
             }
-
-            val vixResp = app.get(vixApiUrl, headers = vixHeaders, timeout = 10).text
-            val vixJson = JSONObject(vixResp)
-            val embedPath = vixJson.optString("src", "")
-            if (embedPath.isNotBlank()) {
-                val embedUrl = if (embedPath.startsWith("http")) embedPath else "https://vixsrc.to$embedPath"
-                val embedHtml = app.get(embedUrl, headers = vixHeaders, timeout = 10).text
-
-                val tokenMatch = Regex("""["']token["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                val expiresMatch = Regex("""["']expires["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                val urlMatch = Regex("""url:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                val canFhd = embedHtml.contains("window.canPlayFHD = true")
-
-                if (!tokenMatch.isNullOrBlank() && !expiresMatch.isNullOrBlank() && !urlMatch.isNullOrBlank()) {
-                    val fhdParam = if (canFhd) "&h=1" else ""
-                    val m3u8Url = "$urlMatch.m3u8?token=$tokenMatch&expires=$expiresMatch$fhdParam&lang=en"
-                    val streamHeaders = mapOf(
-                        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-                        "Referer" to embedUrl
-                    )
-
-                    callback.invoke(
-                        newExtractorLink(
-                            source = name,
-                            name = if (canFhd) "$name - 1080p Full HD (EN)" else "$name - 720p HD (EN)",
-                            url = m3u8Url,
-                            type = ExtractorLinkType.M3U8
-                        ) {
-                            this.referer = embedUrl
-                            this.headers = streamHeaders
-                            this.quality = if (canFhd) Qualities.P1080.value else Qualities.P720.value
-                        }
-                    )
-                    foundAny = true
+            val cjJob = async {
+                try {
+                    loadCinejoyLinks(title, type, year, imdbId, tmdbId, season, episode, subtitleCallback, callback)
+                } catch (_: Exception) {
+                    false
                 }
             }
-        } catch (e: Exception) { }
+            subJob.await()
+            if (cjJob.await()) foundAny = true
+        }
 
-        // 4. VidSrc.me (secondary fallback)
+        // Fallback 1: VixSrc Direct English HLS (only if Cinejoy found nothing)
+        if (!foundAny) {
+            try {
+                val vixHeaders = mapOf(
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+                    "Referer" to "https://vixsrc.to/"
+                )
+                val vixApiUrl = if (type == "series" && season != null && episode != null) {
+                    "https://vixsrc.to/api/tv/$imdbId/$season/$episode"
+                } else {
+                    "https://vixsrc.to/api/movie/$imdbId"
+                }
+
+                val vixResp = app.get(vixApiUrl, headers = vixHeaders, timeout = 10).text
+                val vixJson = JSONObject(vixResp)
+                val embedPath = vixJson.optString("src", "")
+                if (embedPath.isNotBlank()) {
+                    val embedUrl = if (embedPath.startsWith("http")) embedPath else "https://vixsrc.to$embedPath"
+                    val embedHtml = app.get(embedUrl, headers = vixHeaders, timeout = 10).text
+
+                    val tokenMatch = Regex("""["']token["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
+                    val expiresMatch = Regex("""["']expires["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
+                    val urlMatch = Regex("""url:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
+                    val canFhd = embedHtml.contains("window.canPlayFHD = true")
+
+                    if (!tokenMatch.isNullOrBlank() && !expiresMatch.isNullOrBlank() && !urlMatch.isNullOrBlank()) {
+                        val fhdParam = if (canFhd) "&h=1" else ""
+                        val m3u8Url = "$urlMatch.m3u8?token=$tokenMatch&expires=$expiresMatch$fhdParam&lang=en"
+                        val streamHeaders = mapOf(
+                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+                            "Referer" to embedUrl
+                        )
+
+                        callback.invoke(
+                            newExtractorLink(
+                                source = name,
+                                name = if (canFhd) "$name - VixSrc 1080p (EN)" else "$name - VixSrc 720p HD (EN)",
+                                url = m3u8Url,
+                                type = ExtractorLinkType.M3U8
+                            ) {
+                                this.referer = embedUrl
+                                this.headers = streamHeaders
+                                this.quality = if (canFhd) Qualities.P1080.value else Qualities.P720.value
+                            }
+                        )
+                        foundAny = true
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+
+        // Fallback 2: VidSrc.me
         if (!foundAny) {
             try {
                 val vsHeaders = mapOf(
@@ -1181,56 +1518,47 @@ class BGFLIXProvider : MainAPI() {
                     "https://vidsrc.me/vs_src.php?type=$vsType&id=$imdbId"
                 }
                 val vsResp = app.get(vsApiUrl, headers = vsHeaders, timeout = 8).text
-                val vsJson = JSONObject(vsResp)
-                val vsSrc = vsJson.optString("src", "")
+                val vsSrc = JSONObject(vsResp).optString("src", "")
                 if (vsSrc.isNotBlank()) {
-                    // vsSrc is an embed URL - try to extract streams from it
                     try {
                         val embedHeaders = mapOf(
                             "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "Referer" to "https://vidsrc.me/"
                         )
                         val embedHtml = app.get(vsSrc, headers = embedHeaders, timeout = 10).text
-
-                        // Try to find m3u8 URLs in the embed page
-                        val m3u8Pattern = Regex("""(https?://[^\s"'<>]+\.m3u8[^\s"'<>]*)""")
-                        val m3u8Matches = m3u8Pattern.findAll(embedHtml)
+                        val m3u8Matches = Regex("""(https?://[^\s"'<>]+\.m3u8[^\s"'<>]*)""").findAll(embedHtml)
                         for (m3u8Match in m3u8Matches) {
-                            val streamUrl = m3u8Match.groupValues[1]
                             callback.invoke(
                                 newExtractorLink(
                                     source = name,
-                                    name = "$name - HD Stream",
-                                    url = streamUrl,
+                                    name = "$name - VidSrc HD",
+                                    url = m3u8Match.groupValues[1],
                                     type = ExtractorLinkType.M3U8
                                 ) {
                                     this.referer = vsSrc
                                     this.headers = embedHeaders
-                                    this.quality = Qualities.P720.value
+                                    this.quality = Qualities.P1080.value
                                 }
                             )
                             foundAny = true
                         }
-
-                        // Also try loadExtractor for known hosts
                         if (!foundAny) {
-                            val iframePattern = Regex("""<iframe[^>]+src=["']([^"']+)["']""")
-                            val iframeMatches = iframePattern.findAll(embedHtml)
+                            val iframeMatches = Regex("""<iframe[^>]+src=["']([^"']+)["']""").findAll(embedHtml)
                             for (iframeMatch in iframeMatches) {
                                 var iframeSrc = iframeMatch.groupValues[1]
                                 if (iframeSrc.startsWith("//")) iframeSrc = "https:$iframeSrc"
-                                if (iframeSrc.isNotBlank() && iframeSrc.startsWith("http")) {
+                                if (iframeSrc.startsWith("http")) {
                                     loadExtractor(iframeSrc, vsSrc, subtitleCallback, callback)
                                     foundAny = true
                                 }
                             }
                         }
-                    } catch (e: Exception) { }
+                    } catch (_: Exception) { }
                 }
-            } catch (e: Exception) { }
+            } catch (_: Exception) { }
         }
 
-        // 5. 2embed.cc Fallback (wide catalog coverage)
+        // Fallback 3: 2embed.cc
         if (!foundAny) {
             try {
                 val embedHeaders = mapOf(
@@ -1243,19 +1571,16 @@ class BGFLIXProvider : MainAPI() {
                     "https://www.2embed.cc/embed/$imdbId"
                 }
                 val embedHtml = app.get(embedUrl, headers = embedHeaders, timeout = 8).text
-
-                // Extract iframe sources from 2embed
-                val iframePattern = Regex("""<iframe[^>]+src=["']([^"']+)["']""")
-                val iframeMatches = iframePattern.findAll(embedHtml)
+                val iframeMatches = Regex("""<iframe[^>]+src=["']([^"']+)["']""").findAll(embedHtml)
                 for (iframeMatch in iframeMatches) {
                     var iframeSrc = iframeMatch.groupValues[1]
                     if (iframeSrc.startsWith("//")) iframeSrc = "https:$iframeSrc"
-                    if (iframeSrc.isNotBlank() && iframeSrc.startsWith("http") && !iframeSrc.contains("2embed.cc/embed")) {
+                    if (iframeSrc.startsWith("http") && !iframeSrc.contains("2embed.cc/embed")) {
                         loadExtractor(iframeSrc, embedUrl, subtitleCallback, callback)
                         foundAny = true
                     }
                 }
-            } catch (e: Exception) { }
+            } catch (_: Exception) { }
         }
 
         return foundAny
