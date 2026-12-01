@@ -8,13 +8,8 @@ import org.jsoup.nodes.Element
 import java.net.URLEncoder
 import org.json.JSONObject
 import org.json.JSONArray
-import okhttp3.Interceptor
-import java.security.MessageDigest
-import java.util.UUID
 import android.util.Base64
 import java.net.URI
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -24,7 +19,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class BGFLIXProvider : MainAPI() {
     override var mainUrl = "https://v3-cinemeta.strem.io"
     private val seirsandukUrl = "https://www.seirsanduk.online"
-    private val filmifenUrl = "https://filmifen.com"
     override var name = "BGFLIX"
     override val supportedTypes = setOf(TvType.Live, TvType.Movie, TvType.TvSeries)
     override var lang = "bg"
@@ -45,7 +39,6 @@ class BGFLIXProvider : MainAPI() {
         "stream_hbm_movie" to "\ud83d\udfe3 HBO Max: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
         "stream_hbm_series" to "\ud83d\udfe3 HBO Max: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
         "stream_atp_series" to "\ud83c\udf4f Apple TV+: \u0418\u0437\u0431\u0440\u0430\u043d\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438 & \u0424\u0438\u043b\u043c\u0438",
-        "filmifen_bg" to "\u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438 \u0441 \u0411\u0413 \u0410\u0443\u0434\u0438\u043e",
         "cinemeta_movie_top" to "\u0422\u043e\u043f \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 \u0424\u0438\u043b\u043c\u0438 (HD)",
         "cinemeta_movie_Action" to "\u0422\u043e\u043f \u0410\u043a\u0448\u044a\u043d (HD)",
         "cinemeta_movie_Comedy" to "\u0422\u043e\u043f \u041a\u043e\u043c\u0435\u0434\u0438\u044f (HD)",
@@ -72,13 +65,6 @@ class BGFLIXProvider : MainAPI() {
         "Referer"    to "$seirsandukUrl/",
         "Origin"     to seirsandukUrl,
         "Accept"     to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
-    )
-
-    private val movieHeaders = mapOf(
-        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Referer"    to "$filmifenUrl/",
-        "Accept"     to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language" to "bg,en;q=0.9"
     )
 
     /**
@@ -160,46 +146,6 @@ class BGFLIXProvider : MainAPI() {
         }
     }
 
-    private fun fixImageUrl(url: String): String {
-        val clean = url.trim().removePrefix(".").trim()
-        return when {
-            clean.startsWith("http://") || clean.startsWith("https://") -> clean
-            clean.startsWith("//") -> "https:$clean"
-            else -> "$filmifenUrl/${clean.trimStart('/')}"
-        }
-    }
-
-    private fun extractPoster(element: Element): String? {
-        val imgEl = element.selectFirst("img") ?: return null
-
-        val dataSrc = imgEl.attr("data-src").trim()
-        if (dataSrc.isNotBlank() && !dataSrc.startsWith("data:")) {
-            return fixImageUrl(dataSrc)
-        }
-
-        val src = imgEl.attr("src").trim()
-        if (src.isNotBlank() && !src.startsWith("data:")) {
-            return fixImageUrl(src)
-        }
-
-        val dataOriginal = imgEl.attr("data-original").trim()
-        if (dataOriginal.isNotBlank() && !dataOriginal.startsWith("data:")) {
-            return fixImageUrl(dataOriginal)
-        }
-
-        val srcset = imgEl.attr("data-srcset").ifBlank { imgEl.attr("srcset") }.trim()
-        if (srcset.isNotBlank() && !srcset.startsWith("data:")) {
-            val parts = srcset.split(",").map { it.trim().split(" ").firstOrNull { p -> p.isNotBlank() } ?: "" }
-            val bestUrl = parts.lastOrNull { it.isNotBlank() && !it.startsWith("data:") }
-                ?: parts.firstOrNull { it.isNotBlank() && !it.startsWith("data:") }
-            if (!bestUrl.isNullOrBlank()) {
-                return fixImageUrl(bestUrl)
-            }
-        }
-
-        return null
-    }
-
     // ==========================================
     // 1. MAIN PAGE (LIVE CHANNELS + HD MOVIES + BG AUDIO)
     // ==========================================
@@ -210,8 +156,6 @@ class BGFLIXProvider : MainAPI() {
             return getStreamingPlatformPage(page, request)
         } else if (request.data.startsWith("cinemeta_")) {
             return getCinemetaPage(page, request)
-        } else if (request.data == "filmifen_bg") {
-            return getFilmifenBGPage(page, request)
         }
 
         return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
@@ -393,57 +337,6 @@ class BGFLIXProvider : MainAPI() {
         )
     }
 
-    private suspend fun getFilmifenBGPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = if (page <= 1) {
-            "$filmifenUrl/filmi-bg-audio/"
-        } else {
-            "$filmifenUrl/filmi-bg-audio/page/$page/"
-        }
-
-        val html = app.get(url, headers = movieHeaders).text
-        val doc = Jsoup.parse(html)
-        val items = doc.select(".item-poster, .item.grid-item, #dle-content a.item").mapNotNull { el ->
-            el.toFilmifenSearchResult()
-        }
-
-        val hasNext = doc.select(".pages-block a, .navigation a, a[href*='/page/']").any {
-            it.text().trim() == "${page + 1}" || it.attr("href").contains("/page/${page + 1}/")
-        }
-
-        return newHomePageResponse(
-            HomePageList(request.name, items),
-            hasNext = hasNext
-        )
-    }
-
-    private fun Element.toFilmifenSearchResult(): SearchResponse? {
-        val title = this.selectFirst(".item-poster__title")?.text()?.trim()
-            ?: this.attr("aria-label").replace("\u0413\u043b\u0435\u0434\u0430\u0439\u0442\u0435 \u043d\u0430 ", "").replace("\u0413\u043b\u0435\u0434\u0430\u0439 ", "").trim()
-        val href = this.attr("href").trim()
-        if (title.isEmpty() || href.isEmpty()) return null
-
-        val fullUrl = if (href.startsWith("http")) href else "$filmifenUrl/${href.trimStart('/')}"
-        val poster = extractPoster(this)
-
-        val year = this.selectFirst(".item-poster__year time")?.text()?.trim()?.toIntOrNull()
-        val quality = this.selectFirst(".film-quality")?.text()?.trim()
-        val isSeries = href.contains("/seriali/")
-
-        return if (isSeries) {
-            newTvSeriesSearchResponse(title, fullUrl, TvType.TvSeries) {
-                this.posterUrl = poster
-                this.year = year
-                this.quality = getQualityFromString(quality)
-            }
-        } else {
-            newMovieSearchResponse(title, fullUrl, TvType.Movie) {
-                this.posterUrl = poster
-                this.year = year
-                this.quality = getQualityFromString(quality)
-            }
-        }
-    }
-
     // ==========================================
     // 2. SEARCH
     // ==========================================
@@ -562,10 +455,8 @@ class BGFLIXProvider : MainAPI() {
 
         return if (url.contains("seirsanduk.online")) {
             loadLiveChannel(url)
-        } else if (url.contains("cinemeta.strem.io") || url.contains("/meta/") || url.contains("bgflix://")) {
-            loadCinemeta(url)
         } else {
-            loadFilmifen(url)
+            loadCinemeta(url)
         }
     }
 
@@ -692,79 +583,6 @@ class BGFLIXProvider : MainAPI() {
         }
     }
 
-    private suspend fun loadFilmifen(url: String): LoadResponse {
-        val html = app.get(url, headers = movieHeaders).text
-        val doc = Jsoup.parse(html)
-
-        val title = doc.selectFirst("h1.pmovie__title")?.text()?.trim()
-            ?: doc.selectFirst("h1")?.text()?.trim()
-            ?: "\u0424\u0438\u043b\u043c"
-
-        val poster = doc.selectFirst(".pmovie__img")?.let { extractPoster(it) }
-            ?: doc.selectFirst(".pmovie")?.let { extractPoster(it) }
-            ?: doc.selectFirst("meta[property='og:image']")?.attr("content")
-
-        val plot = doc.selectFirst(".pmovie__text")?.text()?.trim()
-            ?: doc.selectFirst(".page__text")?.text()?.trim()
-
-        val year = doc.selectFirst(".pmovie-info a[href*='/year/']")?.text()?.trim()?.toIntOrNull()
-        val tags = doc.select(".pmovie-info a[href*='/filmi/'], .pmovie-info a[href*='/seriali/']").map { it.text().trim() }
-
-        val isSeries = url.contains("/seriali/")
-
-        val imdbId = doc.selectFirst("a[href*='imdb.com/title/']")?.attr("href")?.let {
-            Regex("""tt\d+""").find(it)?.value
-        }
-
-        return if (isSeries) {
-            val episodes = mutableListOf<Episode>()
-            val epLinks = doc.select("a[href*='/seriali/']")
-            epLinks.forEach { epLink ->
-                val epTitle = epLink.text().trim()
-                val epHref = epLink.attr("href").trim()
-                if (epHref.isNotEmpty() && epTitle.isNotEmpty() && epHref != url) {
-                    val fullEpHref = if (epHref.startsWith("http")) epHref else "$filmifenUrl/${epHref.trimStart('/')}"
-                    val epMatch = Regex("""season-(\d+)-episode-(\d+)""").find(fullEpHref)
-                    episodes.add(
-                        newEpisode(fullEpHref) {
-                            this.name = epTitle
-                            this.season = epMatch?.groupValues?.get(1)?.toIntOrNull()
-                            this.episode = epMatch?.groupValues?.get(2)?.toIntOrNull()
-                        }
-                    )
-                }
-            }
-
-            if (episodes.isEmpty()) {
-                episodes.add(
-                    newEpisode(url) {
-                        this.name = title
-                    }
-                )
-            }
-
-            newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
-                this.posterUrl = poster
-                this.plot      = plot
-                this.year      = year
-                this.tags      = tags
-            }
-        } else {
-            val dataPayload = if (!imdbId.isNullOrBlank()) {
-                "filmifen|$url|$imdbId|$title"
-            } else {
-                "filmifen|$url||$title"
-            }
-
-            newMovieLoadResponse(title, url, TvType.Movie, dataPayload) {
-                this.posterUrl = poster
-                this.plot      = plot
-                this.year      = year
-                this.tags      = tags
-            }
-        }
-    }
-
     // ==========================================
     // 4. LOAD LINKS (SEEK-SAFE HLS STREAMING + AUTO BG SUBTITLES)
     //    License check enforced here as the primary gate
@@ -883,8 +701,6 @@ class BGFLIXProvider : MainAPI() {
 
         if (data.contains("seirsanduk.online")) {
             foundAny = loadLiveLinks(data, callback)
-        } else if (data.startsWith("filmifen|")) {
-            foundAny = loadFilmifenLinks(data, subtitleCallback, callback)
         } else {
             foundAny = loadHDLinks(data, subtitleCallback, callback)
         }
@@ -967,163 +783,6 @@ class BGFLIXProvider : MainAPI() {
 
         return foundAny
     }
-    /**
-     * Direct HLS streaming - zero torrents, instant playback.
-     * Source 1: RecTV (primary - authentic 1920x1040 Full HD HLS via authenticated API)
-     * Source 2: VixSrc (fallback - 1080p HLS when RecTV has no match)
-     * All streams are direct HTTP/HLS - no magnet links, no Torrest needed.
-     */
-    private val recTvBase    = "https://a.psrectv80.xyz"
-    private val recTvKey     = "4F5A9C3D9A86FA54EACEDDD635185/c3c5bd17-e37b-4b94-a944-8a3688a30452"
-    private val recTvHmacKey = "3508611138826751fdf77beaa6f93eb93fd27e6a5acb910e7aad22665513dd6e"
-    private val recTvAppVer  = "110"
-    private val recTvClient  = "rectv-android"
-
-    override fun getVideoInterceptor(extractorLink: ExtractorLink): Interceptor {
-        return Interceptor { chain ->
-            val originalRequest = chain.request()
-            val modifiedRequest = originalRequest.newBuilder()
-                .removeHeader("If-None-Match")
-                .header("User-Agent", "googleusercontent")
-                .build()
-            chain.proceed(modifiedRequest)
-        }
-    }
-
-    private fun sha256Hex(data: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(data.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
-    }
-
-    private fun hmacSha256Hex(key: String, message: String): String {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-        return mac.doFinal(message.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-    }
-
-    private fun signedRecHeaders(method: String, path: String, body: String = ""): Map<String, String> {
-        val ts        = (System.currentTimeMillis() / 1000L).toString()
-        val nonce     = UUID.randomUUID().toString()
-        val bodyHash  = sha256Hex(body)
-        val message   = "$method\n$path\n$ts\n$nonce\n$bodyHash"
-        val signature = hmacSha256Hex(recTvHmacKey, message)
-        
-        return mapOf(
-            "User-Agent"    to "googleusercontent",
-            "Referer"       to "https://twitter.com/",
-            "X-Timestamp"   to ts,
-            "X-Nonce"       to nonce,
-            "X-Signature"   to signature,
-            "X-App-Version" to recTvAppVer,
-            "X-Client-Id"   to recTvClient
-        )
-    }
-
-    private suspend fun loadRecTvLinks(
-        title: String,
-        type: String,
-        season: Int?,
-        episode: Int?,
-        callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        if (title.isBlank()) return false
-        val cleanTitle = title.replace(Regex("""⭐.*"""), "")
-            .replace(Regex("""\(\d{4}\)"""), "")
-            .trim()
-        if (cleanTitle.isBlank()) return false
-
-        val queries = mutableListOf(cleanTitle)
-        val baseTitle = cleanTitle.substringBefore(":").substringBefore("-").trim()
-        if (baseTitle != cleanTitle && baseTitle.length >= 3) {
-            queries.add(baseTitle)
-        }
-
-        for (query in queries) {
-            try {
-                val encTitle = URLEncoder.encode(query, "UTF-8")
-                val path = "/api/search/$encTitle/$recTvKey/"
-                val headers = signedRecHeaders("GET", path)
-                val searchResp = app.get("$recTvBase$path", headers = headers, timeout = 6).text
-                if (searchResp.isBlank()) continue
-
-                val searchJson = JSONObject(searchResp)
-                val posters = searchJson.optJSONArray("posters") ?: continue
-                if (posters.length() == 0) continue
-
-                for (i in 0 until minOf(posters.length(), 4)) {
-                    val item = posters.optJSONObject(i) ?: continue
-                    val recId = item.optInt("id", -1)
-                    val recType = item.optString("type", "")
-                    if (recId < 0) continue
-
-                    if (type == "series" && season != null && episode != null) {
-                        val sPath = "/api/season/by/serie/$recId/$recTvKey/"
-                        val sHeaders = signedRecHeaders("GET", sPath)
-                        val sResp = app.get("$recTvBase$sPath", headers = sHeaders, timeout = 6).text
-                        val seasons = JSONArray(sResp)
-                        for (s in 0 until seasons.length()) {
-                            val seasonObj = seasons.optJSONObject(s) ?: continue
-                            val sTitle = seasonObj.optString("title", "")
-                            val sNum = Regex("""\d+""").find(sTitle)?.value?.toIntOrNull()
-                            if (sNum == season || seasons.length() == 1) {
-                                val eps = seasonObj.optJSONArray("episodes") ?: continue
-                                for (e in 0 until eps.length()) {
-                                    val epObj = eps.optJSONObject(e) ?: continue
-                                    val epTitle = epObj.optString("title", "")
-                                    val epNum = Regex("""\d+""").find(epTitle)?.value?.toIntOrNull()
-                                    if (epNum == episode) {
-                                        val sources = epObj.optJSONArray("sources") ?: continue
-                                        if (emitRecTvSources(sources, callback)) return true
-                                    }
-                                }
-                            }
-                        }
-                    } else if (type != "series" && recType != "serie") {
-                        val mPath = "/api/movie/by/$recId/$recTvKey/"
-                        val mHeaders = signedRecHeaders("GET", mPath)
-                        val mResp = app.get("$recTvBase$mPath", headers = mHeaders, timeout = 6).text
-                        val mJson = JSONObject(mResp)
-                        val sources = mJson.optJSONArray("sources") ?: continue
-                        if (sources.length() > 0) {
-                            if (emitRecTvSources(sources, callback)) return true
-                        }
-                    }
-                }
-            } catch (e: Exception) { }
-        }
-        return false
-    }
-
-    private suspend fun emitRecTvSources(sources: JSONArray, callback: (ExtractorLink) -> Unit): Boolean {
-        var found = false
-        for (i in 0 until sources.length()) {
-            val src = sources.optJSONObject(i) ?: continue
-            val srcUrl = src.optString("url", "")
-            val srcType = src.optString("type", "m3u8")
-            val srcTitle = src.optString("title", "1080p Ultra HD").ifBlank { "1080p Ultra HD" }
-            if (srcUrl.isBlank()) continue
-
-            val linkType = if (srcType == "mp4") ExtractorLinkType.VIDEO else ExtractorLinkType.M3U8
-            callback.invoke(
-                newExtractorLink(
-                    source = name,
-                    name = "$name - RecTV $srcTitle (1080p)",
-                    url = srcUrl,
-                    type = linkType
-                ) {
-                    this.referer = "https://twitter.com/"
-                    this.headers = mapOf(
-                        "Referer" to "https://twitter.com/",
-                        "User-Agent" to "googleusercontent"
-                    )
-                    this.quality = Qualities.P1080.value
-                }
-            )
-            found = true
-        }
-        return found
-    }
-
     private suspend fun emitHlsVariants(
         serverLabel: String,
         masterUrl: String,
@@ -1467,173 +1126,6 @@ class BGFLIXProvider : MainAPI() {
             if (cjJob.await()) foundAny = true
         }
 
-        // Fallback 2: VidSrc.me
-        if (!foundAny) {
-            try {
-                val vsHeaders = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                    "Referer" to "https://vidsrc.me/"
-                )
-                val vsType = if (type == "series") "tv" else "movie"
-                val vsApiUrl = if (type == "series" && season != null && episode != null) {
-                    "https://vidsrc.me/vs_src.php?type=$vsType&id=$imdbId&season=$season&episode=$episode"
-                } else {
-                    "https://vidsrc.me/vs_src.php?type=$vsType&id=$imdbId"
-                }
-                val vsResp = app.get(vsApiUrl, headers = vsHeaders, timeout = 8).text
-                val vsSrc = JSONObject(vsResp).optString("src", "")
-                if (vsSrc.isNotBlank()) {
-                    try {
-                        val embedHeaders = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                            "Referer" to "https://vidsrc.me/"
-                        )
-                        val embedHtml = app.get(vsSrc, headers = embedHeaders, timeout = 10).text
-                        val m3u8Matches = Regex("""(https?://[^\s"'<>]+\.m3u8[^\s"'<>]*)""").findAll(embedHtml)
-                        for (m3u8Match in m3u8Matches) {
-                            callback.invoke(
-                                newExtractorLink(
-                                    source = name,
-                                    name = "$name - VidSrc HD",
-                                    url = m3u8Match.groupValues[1],
-                                    type = ExtractorLinkType.M3U8
-                                ) {
-                                    this.referer = vsSrc
-                                    this.headers = embedHeaders
-                                    this.quality = Qualities.P1080.value
-                                }
-                            )
-                            foundAny = true
-                        }
-                        if (!foundAny) {
-                            val iframeMatches = Regex("""<iframe[^>]+src=["']([^"']+)["']""").findAll(embedHtml)
-                            for (iframeMatch in iframeMatches) {
-                                var iframeSrc = iframeMatch.groupValues[1]
-                                if (iframeSrc.startsWith("//")) iframeSrc = "https:$iframeSrc"
-                                if (iframeSrc.startsWith("http")) {
-                                    loadExtractor(iframeSrc, vsSrc, subtitleCallback, callback)
-                                    foundAny = true
-                                }
-                            }
-                        }
-                    } catch (_: Exception) { }
-                }
-            } catch (_: Exception) { }
-        }
-
-        // Fallback 3: 2embed.cc
-        if (!foundAny) {
-            try {
-                val embedHeaders = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                    "Referer" to "https://www.2embed.cc/"
-                )
-                val embedUrl = if (type == "series" && season != null && episode != null) {
-                    "https://www.2embed.cc/embedtv/$imdbId&s=$season&e=$episode"
-                } else {
-                    "https://www.2embed.cc/embed/$imdbId"
-                }
-                val embedHtml = app.get(embedUrl, headers = embedHeaders, timeout = 8).text
-                val iframeMatches = Regex("""<iframe[^>]+src=["']([^"']+)["']""").findAll(embedHtml)
-                for (iframeMatch in iframeMatches) {
-                    var iframeSrc = iframeMatch.groupValues[1]
-                    if (iframeSrc.startsWith("//")) iframeSrc = "https:$iframeSrc"
-                    if (iframeSrc.startsWith("http") && !iframeSrc.contains("2embed.cc/embed")) {
-                        loadExtractor(iframeSrc, embedUrl, subtitleCallback, callback)
-                        foundAny = true
-                    }
-                }
-            } catch (_: Exception) { }
-        }
-
-        return foundAny
-    }
-
-
-    private suspend fun loadFilmifenLinks(
-        data: String,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        var foundAny = false
-        val parts = data.split("|")
-        val filmifenUrl2 = parts.getOrElse(1) { "" }
-        val imdbId = parts.getOrElse(2) { "" }
-        val movieTitle = parts.getOrElse(3) { "" }
-
-        if (filmifenUrl2.isBlank()) return false
-
-        if (imdbId.isNotBlank() || movieTitle.isNotBlank()) {
-            val hdPayload = "$imdbId||movie|$movieTitle"
-            val hdFound = loadHDLinks(hdPayload, subtitleCallback, callback)
-            if (hdFound) foundAny = true
-        }
-
-        try {
-            val html = app.get(filmifenUrl2, headers = movieHeaders).text
-            val playerDictRegex = Regex("""(?s)(?:const|var|let)?\s*[a-zA-Z0-9_]*\s*=\s*\{([^}]+(?:trailer|vdn|okr|voe|fmo)[^}]+)\}""")
-            val dictMatch = playerDictRegex.find(html)
-
-            if (dictMatch != null) {
-                val block = dictMatch.groupValues[1]
-                val urlPattern = Regex("""([a-zA-Z0-9_]+)\s*:\s*["']([^"']+)["']""")
-                val matches = urlPattern.findAll(block)
-
-                for (m in matches) {
-                    val key = m.groupValues[1]
-                    var targetUrl = m.groupValues[2].trim()
-
-                    if (targetUrl.isEmpty() || key == "trailer") continue
-                    if (targetUrl.startsWith("//")) targetUrl = "https:$targetUrl"
-
-                    if (targetUrl.contains("ok.ru")) {
-                        loadExtractor(targetUrl.replace("videoembed", "video"), filmifenUrl, subtitleCallback, callback)
-                        foundAny = true
-                    } else if (targetUrl.contains("voe.sx") || targetUrl.contains("voe.")) {
-                        loadExtractor(targetUrl, filmifenUrl, subtitleCallback, callback)
-                        foundAny = true
-                    } else if (targetUrl.contains("filemoon") || targetUrl.contains("bysesukior.com")) {
-                        loadExtractor(targetUrl, filmifenUrl, subtitleCallback, callback)
-                        foundAny = true
-                    } else if (targetUrl.contains("vidon.to")) {
-                        try {
-                            val vidonHtml = app.get(targetUrl, headers = mapOf("Referer" to "$filmifenUrl/")).text
-                            val m3u8Match = Regex("""https?://[^\s"'<>]+\.m3u8[^\s"'<>]*""").find(vidonHtml)
-                            if (m3u8Match != null) {
-                                callback.invoke(
-                                    newExtractorLink(
-                                        source = name,
-                                        name = "$name - BG \u0410\u0443\u0434\u0438\u043e (Vidon)",
-                                        url = m3u8Match.value,
-                                        type = ExtractorLinkType.M3U8
-                                    ) {
-                                        this.referer = targetUrl
-                                        this.quality = Qualities.P720.value
-                                    }
-                                )
-                                foundAny = true
-                            }
-                        } catch (e: Exception) { }
-                    } else {
-                        loadExtractor(targetUrl, filmifenUrl, subtitleCallback, callback)
-                        foundAny = true
-                    }
-                }
-            }
-
-            val doc = Jsoup.parse(html)
-            doc.select("iframe[src]").forEach { iframe ->
-                var src = iframe.attr("src").trim()
-                if (src.startsWith("//")) src = "https:$src"
-                if (src.isNotEmpty() && !src.contains("youtube") && !src.contains("google")) {
-                    loadExtractor(src, filmifenUrl, subtitleCallback, callback)
-                    foundAny = true
-                }
-            }
-        } catch (e: Exception) { }
-
         return foundAny
     }
 }
-
-
