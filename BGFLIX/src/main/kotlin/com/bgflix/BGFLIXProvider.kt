@@ -977,8 +977,8 @@ class BGFLIXProvider : MainAPI() {
                         if (encJson.optInt("status", 0) != 200) return@async false
                         val resObj = encJson.optJSONObject("result") ?: return@async false
                         val encDataStr = resObj.optString("data", "")
-                        val state = resObj.optString("state", "")
-                        if (encDataStr.isBlank() || state.isBlank()) return@async false
+                        val stateObj = resObj.optJSONObject("state") ?: return@async false
+                        if (encDataStr.isBlank()) return@async false
 
                         val padded = encDataStr + "=".repeat((4 - encDataStr.length % 4) % 4)
                         val decodedData = Base64.decode(padded, Base64.URL_SAFE)
@@ -996,9 +996,15 @@ class BGFLIXProvider : MainAPI() {
                             Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
                         )
 
+                        val decPayload = JSONObject().apply {
+                            put("text", b64Encrypted)
+                            put("state", stateObj)
+                        }.toString().toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
+
                         val decResText = app.post(
                             "$encDecApi/dec-cinejoy",
-                            json = mapOf("text" to b64Encrypted, "state" to state),
+                            requestBody = decPayload,
+                            headers = mapOf("Content-Type" to "application/json"),
                             timeout = 10
                         ).text
                         val decJson = JSONObject(decResText)
