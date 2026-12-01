@@ -1223,19 +1223,21 @@ class BGFLIXProvider : MainAPI() {
                     else -> Qualities.P360.value to "360p"
                 }
 
-                callback.invoke(
-                    newExtractorLink(
-                        source = name,
-                        name = "$name - $serverLabel ($qStr EN)",
-                        url = variantUrl,
-                        type = ExtractorLinkType.M3U8
-                    ) {
-                        this.referer = refererUrl
-                        this.headers = streamHeaders
-                        this.quality = qVal
-                    }
-                )
-                emitted = true
+                if (height >= 1000) {
+                    callback.invoke(
+                        newExtractorLink(
+                            source = name,
+                            name = "$name - $serverLabel ($qStr EN)",
+                            url = variantUrl,
+                            type = ExtractorLinkType.M3U8
+                        ) {
+                            this.referer = refererUrl
+                            this.headers = streamHeaders
+                            this.quality = qVal
+                        }
+                    )
+                    emitted = true
+                }
             }
             emitted
         } catch (_: Exception) {
@@ -1463,57 +1465,6 @@ class BGFLIXProvider : MainAPI() {
             }
             subJob.await()
             if (cjJob.await()) foundAny = true
-        }
-
-        // Fallback 1: VixSrc Direct English HLS (only if Cinejoy found nothing)
-        if (!foundAny) {
-            try {
-                val vixHeaders = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-                    "Referer" to "https://vixsrc.to/"
-                )
-                val vixApiUrl = if (type == "series" && season != null && episode != null) {
-                    "https://vixsrc.to/api/tv/$imdbId/$season/$episode"
-                } else {
-                    "https://vixsrc.to/api/movie/$imdbId"
-                }
-
-                val vixResp = app.get(vixApiUrl, headers = vixHeaders, timeout = 10).text
-                val vixJson = JSONObject(vixResp)
-                val embedPath = vixJson.optString("src", "")
-                if (embedPath.isNotBlank()) {
-                    val embedUrl = if (embedPath.startsWith("http")) embedPath else "https://vixsrc.to$embedPath"
-                    val embedHtml = app.get(embedUrl, headers = vixHeaders, timeout = 10).text
-
-                    val tokenMatch = Regex("""["']token["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                    val expiresMatch = Regex("""["']expires["']:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                    val urlMatch = Regex("""url:\s*["']([^"']+)["']""").find(embedHtml)?.groupValues?.get(1)
-                    val canFhd = embedHtml.contains("window.canPlayFHD = true")
-
-                    if (!tokenMatch.isNullOrBlank() && !expiresMatch.isNullOrBlank() && !urlMatch.isNullOrBlank()) {
-                        val fhdParam = if (canFhd) "&h=1" else ""
-                        val m3u8Url = "$urlMatch.m3u8?token=$tokenMatch&expires=$expiresMatch$fhdParam&lang=en"
-                        val streamHeaders = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-                            "Referer" to embedUrl
-                        )
-
-                        callback.invoke(
-                            newExtractorLink(
-                                source = name,
-                                name = if (canFhd) "$name - VixSrc 1080p (EN)" else "$name - VixSrc 720p HD (EN)",
-                                url = m3u8Url,
-                                type = ExtractorLinkType.M3U8
-                            ) {
-                                this.referer = embedUrl
-                                this.headers = streamHeaders
-                                this.quality = if (canFhd) Qualities.P1080.value else Qualities.P720.value
-                            }
-                        )
-                        foundAny = true
-                    }
-                }
-            } catch (_: Exception) { }
         }
 
         // Fallback 2: VidSrc.me
