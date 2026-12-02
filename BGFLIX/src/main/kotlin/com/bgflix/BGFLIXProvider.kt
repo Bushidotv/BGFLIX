@@ -70,7 +70,7 @@ class BGFLIXProvider : MainAPI() {
 
     private val musicChannelKeywords = listOf(
         "balkanika", "bg music", "city tv", "code fashion", "dstv", "fen tv",
-        "folklor", "music", "planeta", "rodina", "skat", "the voice", "tiankov"
+        "folklor", "music", "planeta", "rodina", "the voice", "tiankov"
     )
 
     /**
