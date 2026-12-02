@@ -708,21 +708,29 @@ class BGFLIXProvider : MainAPI() {
     private suspend fun loadLiveLinks(data: String, callback: (ExtractorLink) -> Unit): Boolean {
         var foundAny = false
         val streamHeaders = mapOf(
-            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Referer"    to "$seirsandukUrl/",
             "Origin"     to seirsandukUrl,
             "Accept"     to "*/*"
         )
-        val m3u8Regex = Regex("""file:\s*['"](https?://[^'"]+\.m3u8[^'"]*)['"]""")
+        val m3u8Patterns = listOf(
+            Regex("""file:\s*['"](https?://[^'"]+\.m3u8[^'"]*)['"]\s*"""),
+            Regex("""src:\s*['"](https?://[^'"]+\.m3u8[^'"]*)['"]\s*"""),
+            Regex("""source:\s*['"](https?://[^'"]+\.m3u8[^'"]*)['"]\s*"""),
+            Regex("""['"](https?://[^'"]*\.m3u8(?:\?[^'"]*)?)['"]\s*""")
+        )
+        fun extractStream(html: String): String? = m3u8Patterns.asSequence()
+            .mapNotNull { it.find(html)?.groupValues?.getOrNull(1) }
+            .firstOrNull()
 
         try {
-            val defaultHtml = app.get(data, headers = liveHeaders).text
-            val defaultStream = m3u8Regex.find(defaultHtml)?.groupValues?.get(1)
+            val defaultHtml = app.get(data, headers = liveHeaders, cacheTime = 0).text
+            val defaultStream = extractStream(defaultHtml)
             if (!defaultStream.isNullOrEmpty()) {
                 callback.invoke(
                     newExtractorLink(
                         source  = name,
-                        name    = "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u0421\u044a\u0440\u0432\u044a\u0440 (HD)",
+                        name    = "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a (HD)",
                         url     = defaultStream,
                         type    = ExtractorLinkType.M3U8
                     ) {
@@ -736,45 +744,29 @@ class BGFLIXProvider : MainAPI() {
 
             val channelId = Uri.parse(data).getQueryParameter("id")
             if (!channelId.isNullOrEmpty()) {
-                try {
-                    val p2Html = app.get("$seirsandukUrl/?player=12&id=$channelId&pass=", headers = liveHeaders).text
-                    val p2Stream = m3u8Regex.find(p2Html)?.groupValues?.get(1)
-                    if (!p2Stream.isNullOrEmpty() && p2Stream != defaultStream) {
-                        callback.invoke(
-                            newExtractorLink(
-                                source  = name,
-                                name    = "$name - \u0420\u0435\u0437\u0435\u0440\u0432\u0435\u043d \u0421\u044a\u0440\u0432\u044a\u0440 1",
-                                url     = p2Stream,
-                                type    = ExtractorLinkType.M3U8
-                            ) {
-                                this.referer = "$seirsandukUrl/"
-                                this.headers = streamHeaders
-                                this.quality = Qualities.P1080.value
-                            }
-                        )
-                        foundAny = true
-                    }
-                } catch (_: Exception) { }
-
-                try {
-                    val p3Html = app.get("$seirsandukUrl/?player=13&id=$channelId&pass=", headers = liveHeaders).text
-                    val p3Stream = m3u8Regex.find(p3Html)?.groupValues?.get(1)
-                    if (!p3Stream.isNullOrEmpty() && p3Stream != defaultStream) {
-                        callback.invoke(
-                            newExtractorLink(
-                                source  = name,
-                                name    = "$name - \u0420\u0435\u0437\u0435\u0440\u0432\u0435\u043d \u0421\u044a\u0440\u0432\u044a\u0440 2",
-                                url     = p3Stream,
-                                type    = ExtractorLinkType.M3U8
-                            ) {
-                                this.referer = "$seirsandukUrl/"
-                                this.headers = streamHeaders
-                                this.quality = Qualities.P1080.value
-                            }
-                        )
-                        foundAny = true
-                    }
-                } catch (_: Exception) { }
+                val playerEndpoints = listOf(12, 13, 14, 15)
+                for ((index, player) in playerEndpoints.withIndex()) {
+                    try {
+                        val playerUrl = "$seirsandukUrl/?player=$player&id=$channelId&pass="
+                        val playerHtml = app.get(playerUrl, headers = liveHeaders, cacheTime = 0).text
+                        val playerStream = extractStream(playerHtml)
+                        if (!playerStream.isNullOrEmpty() && playerStream != defaultStream) {
+                            callback.invoke(
+                                newExtractorLink(
+                                    source = name,
+                                    name = "$name - \u0420\u0435\u0437\u0435\u0440\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a ${index + 1}",
+                                    url = playerStream,
+                                    type = ExtractorLinkType.M3U8
+                                ) {
+                                    this.referer = "$seirsandukUrl/"
+                                    this.headers = streamHeaders
+                                    this.quality = Qualities.P1080.value
+                                }
+                            )
+                            foundAny = true
+                        }
+                    } catch (_: Exception) { }
+                }
             }
         } catch (e: Exception) { }
 
