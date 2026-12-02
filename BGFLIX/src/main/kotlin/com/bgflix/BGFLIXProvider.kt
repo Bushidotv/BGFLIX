@@ -723,23 +723,45 @@ class BGFLIXProvider : MainAPI() {
             .mapNotNull { it.find(html)?.groupValues?.getOrNull(1) }
             .firstOrNull()
 
+        suspend fun emitLiveStream(streamUrl: String, linkName: String): Boolean {
+            val resolvedLinks = try {
+                M3u8Helper.generateM3u8(
+                    source = name,
+                    streamUrl = streamUrl,
+                    referer = "$seirsandukUrl/",
+                    headers = streamHeaders,
+                    name = linkName
+                )
+            } catch (_: Exception) {
+                emptyList()
+            }
+
+            if (resolvedLinks.isNotEmpty()) {
+                resolvedLinks.forEach(callback)
+            } else {
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = linkName,
+                        url = streamUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = "$seirsandukUrl/"
+                        this.headers = streamHeaders
+                    }
+                )
+            }
+            return true
+        }
+
         try {
             val defaultHtml = app.get(data, headers = liveHeaders, cacheTime = 0).text
             val defaultStream = extractStream(defaultHtml)
             if (!defaultStream.isNullOrEmpty()) {
-                callback.invoke(
-                    newExtractorLink(
-                        source  = name,
-                        name    = "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a (HD)",
-                        url     = defaultStream,
-                        type    = ExtractorLinkType.M3U8
-                    ) {
-                        this.referer = "$seirsandukUrl/"
-                        this.headers = streamHeaders
-                        this.quality = Qualities.P1080.value
-                    }
-                )
-                foundAny = true
+                foundAny = emitLiveStream(
+                    defaultStream,
+                    "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a"
+                ) || foundAny
             }
 
             val channelId = Uri.parse(data).getQueryParameter("id")
@@ -751,19 +773,10 @@ class BGFLIXProvider : MainAPI() {
                         val playerHtml = app.get(playerUrl, headers = liveHeaders, cacheTime = 0).text
                         val playerStream = extractStream(playerHtml)
                         if (!playerStream.isNullOrEmpty() && playerStream != defaultStream) {
-                            callback.invoke(
-                                newExtractorLink(
-                                    source = name,
-                                    name = "$name - \u0420\u0435\u0437\u0435\u0440\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a ${index + 1}",
-                                    url = playerStream,
-                                    type = ExtractorLinkType.M3U8
-                                ) {
-                                    this.referer = "$seirsandukUrl/"
-                                    this.headers = streamHeaders
-                                    this.quality = Qualities.P1080.value
-                                }
-                            )
-                            foundAny = true
+                            foundAny = emitLiveStream(
+                                playerStream,
+                                "$name - \u0420\u0435\u0437\u0435\u0440\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a ${index + 1}"
+                            ) || foundAny
                         }
                     } catch (_: Exception) { }
                 }
