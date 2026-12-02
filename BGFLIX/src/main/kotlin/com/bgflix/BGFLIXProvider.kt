@@ -68,6 +68,11 @@ class BGFLIXProvider : MainAPI() {
         "Accept"     to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
     )
 
+    private val musicChannelKeywords = listOf(
+        "balkanika", "bg music", "city tv", "code fashion", "dstv", "fen tv",
+        "folklor", "music", "planeta", "rodina", "skat", "the voice", "tiankov"
+    )
+
     /**
      * Maps channel names to custom high-definition crystal clear logos.
      */
@@ -245,8 +250,7 @@ class BGFLIXProvider : MainAPI() {
                 val isSport = lowerTitle.contains("sport") || lowerTitle.contains("diema") || lowerTitle.contains("euro") || lowerTitle.contains("ring") || lowerTitle.contains("max")
                 val isMovie = lowerTitle.contains("kino") || lowerTitle.contains("cinema") || lowerTitle.contains("star") || lowerTitle.contains("drama") || lowerTitle.contains("axn") || lowerTitle.contains("action")
                 val isKids = lowerTitle.contains("kid") || lowerTitle.contains("cartoon") || lowerTitle.contains("disney") || lowerTitle.contains("nick")
-                val isMusic = listOf("city tv", "code fashion", "dstv", "folklor", "planeta", "the voice", "tiankov")
-                    .any { lowerTitle.contains(it) }
+                val isMusic = musicChannelKeywords.any { lowerTitle.contains(it) }
 
                 val matchesCategory = when (request.data) {
                     "live_sports" -> isSport
