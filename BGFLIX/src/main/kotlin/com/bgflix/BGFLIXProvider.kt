@@ -29,7 +29,8 @@ class BGFLIXProvider : MainAPI() {
         "live_all" to "\u0412\u0441\u0438\u0447\u043a\u0438 \u043d\u0430 \u0436\u0438\u0432\u043e",
         "live_sports" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0421\u043f\u043e\u0440\u0442",
         "live_movies" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0424\u0438\u043b\u043c\u0438 & \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
-        "live_kids" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0414\u0435\u0442\u0441\u043a\u0438",
+        "live_kids" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0414\u0435\u0442\u0441\u043a\u0438 \u043a\u0430\u043d\u0430\u043b\u0438",
+        "live_music" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u041c\u0443\u0437\u0438\u043a\u0430",
         "stream_nfx_movie" to "\ud83d\udd34 Netflix: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
         "stream_nfx_series" to "\ud83d\udd34 Netflix: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
         "stream_amp_movie" to "\ud83d\udd35 Prime Video: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
@@ -244,11 +245,14 @@ class BGFLIXProvider : MainAPI() {
                 val isSport = lowerTitle.contains("sport") || lowerTitle.contains("diema") || lowerTitle.contains("euro") || lowerTitle.contains("ring") || lowerTitle.contains("max")
                 val isMovie = lowerTitle.contains("kino") || lowerTitle.contains("cinema") || lowerTitle.contains("star") || lowerTitle.contains("drama") || lowerTitle.contains("axn") || lowerTitle.contains("action")
                 val isKids = lowerTitle.contains("kid") || lowerTitle.contains("cartoon") || lowerTitle.contains("disney") || lowerTitle.contains("nick")
+                val isMusic = listOf("city tv", "code fashion", "dstv", "folklor", "planeta", "the voice", "tiankov")
+                    .any { lowerTitle.contains(it) }
 
                 val matchesCategory = when (request.data) {
                     "live_sports" -> isSport
                     "live_movies" -> isMovie
                     "live_kids"   -> isKids
+                    "live_music"  -> isMusic
                     else          -> true
                 }
 
