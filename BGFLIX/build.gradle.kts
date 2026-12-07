@@ -3,7 +3,7 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 }
 
-version = 30
+version = 31
 
 cloudstream {
     description = "BGFLIX - Български Телевизионни Канали, Филми и Сериали."
@@ -34,4 +34,3 @@ android {
         viewBinding = true
     }
 }
-
