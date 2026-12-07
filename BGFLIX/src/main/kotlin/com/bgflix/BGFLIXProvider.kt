@@ -10,13 +10,9 @@ import org.json.JSONObject
 import org.json.JSONArray
 import android.util.Base64
 import java.net.URI
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -352,129 +348,99 @@ class BGFLIXProvider : MainAPI() {
     // ==========================================
     // 2. SEARCH
     // ==========================================
-    private suspend fun isPosterReachable(posterUrl: String): Boolean {
-        if (posterUrl.isBlank()) return false
-        return try {
-            val res = app.head(posterUrl, timeout = 3)
-            res.code in 200..299
-        } catch (_: Exception) {
-            true
-        }
-    }
-
-    override suspend fun search(query: String): List<SearchResponse> = coroutineScope {
-        val cleanQuery = query.trim()
-        if (cleanQuery.isEmpty()) return@coroutineScope emptyList()
-        val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
-
-        // 1. Search Live TV (parallel)
-        val liveDeferred = async {
-            val liveList = mutableListOf<SearchResponse>()
-            try {
-                val liveHtml = app.get("$seirsandukUrl/", headers = liveHeaders).text
-                val liveDoc = Jsoup.parse(liveHtml)
-                liveDoc.select("#channels li a").forEach { el ->
-                    val title = el.text().trim()
-                    val href = el.attr("href")
-                    val img = el.select("img").attr("src")
-                    val posterUrl = getHighResLogo(title, img)
-
-                    if (title.isNotEmpty() && title.contains(cleanQuery, ignoreCase = true)) {
-                        val fullUrl = if (href.startsWith("http")) href else "$seirsandukUrl/${href.trimStart('/')}"
-                        liveList.add(
-                            newLiveSearchResponse(
-                                name = title,
-                                url  = fullUrl,
-                                type = TvType.Live
-                            ) {
-                                this.posterUrl = posterUrl
-                            }
-                        )
-                    }
-                }
-            } catch (_: Exception) { }
-            liveList
-        }
-
-        // 2. Search Cinemeta Movies & filter out 404/posterless dead entries
-        val movieDeferred = async {
-            val rawMovies = mutableListOf<Pair<String, SearchResponse>>()
-            try {
-                val searchUrl = "$mainUrl/catalog/movie/top/search=$encoded.json"
-                val response = app.get(searchUrl, headers = commonHeaders).text
-                val json = JSONObject(response)
-                val metas = json.optJSONArray("metas") ?: JSONArray()
-
-                for (i in 0 until metas.length()) {
-                    val meta = metas.optJSONObject(i) ?: continue
-                    val imdbId = meta.optString("id", "").trim()
-                    val name = meta.optString("name", "").trim()
-                    val poster = meta.optString("poster", "").trim()
-                    val yearStr = meta.optString("releaseInfo", "").trim()
-                    val year = yearStr.take(4).toIntOrNull()
-                    val imdbRating = meta.optString("imdbRating", "").trim()
-
-                    if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
-
-                    val detailUrl = "$mainUrl/meta/movie/$imdbId.json"
-                    val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
-
-                    rawMovies.add(
-                        poster to newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                            this.posterUrl = poster
-                            this.year = year
-                            this.quality = SearchQuality.HD
-                        }
-                    )
-                }
-            } catch (_: Exception) { }
-
-            rawMovies.map { (poster, item) ->
-                async { if (isPosterReachable(poster)) item else null }
-            }.awaitAll().filterNotNull()
-        }
-
-        // 3. Search Cinemeta Series & filter out 404/posterless dead entries
-        val seriesDeferred = async {
-            val rawSeries = mutableListOf<Pair<String, SearchResponse>>()
-            try {
-                val searchUrl = "$mainUrl/catalog/series/top/search=$encoded.json"
-                val response = app.get(searchUrl, headers = commonHeaders).text
-                val json = JSONObject(response)
-                val metas = json.optJSONArray("metas") ?: JSONArray()
-
-                for (i in 0 until metas.length()) {
-                    val meta = metas.optJSONObject(i) ?: continue
-                    val imdbId = meta.optString("id", "").trim()
-                    val name = meta.optString("name", "").trim()
-                    val poster = meta.optString("poster", "").trim()
-                    val yearStr = meta.optString("releaseInfo", "").trim()
-                    val year = yearStr.take(4).toIntOrNull()
-
-                    if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
-
-                    val detailUrl = "$mainUrl/meta/series/$imdbId.json"
-
-                    rawSeries.add(
-                        poster to newTvSeriesSearchResponse(name, detailUrl, TvType.TvSeries) {
-                            this.posterUrl = poster
-                            this.year = year
-                            this.quality = SearchQuality.HD
-                        }
-                    )
-                }
-            } catch (_: Exception) { }
-
-            rawSeries.map { (poster, item) ->
-                async { if (isPosterReachable(poster)) item else null }
-            }.awaitAll().filterNotNull()
-        }
-
+    override suspend fun search(query: String): List<SearchResponse> {
         val results = mutableListOf<SearchResponse>()
-        results.addAll(liveDeferred.await())
-        results.addAll(movieDeferred.await())
-        results.addAll(seriesDeferred.await())
-        results
+        val cleanQuery = query.trim()
+
+        // 1. Search Live TV
+        try {
+            val liveHtml = app.get("$seirsandukUrl/", headers = liveHeaders).text
+            val liveDoc = Jsoup.parse(liveHtml)
+            liveDoc.select("#channels li a").forEach { el ->
+                val title = el.text().trim()
+                val href = el.attr("href")
+                val img = el.select("img").attr("src")
+                val posterUrl = getHighResLogo(title, img)
+
+                if (title.isNotEmpty() && title.contains(cleanQuery, ignoreCase = true)) {
+                    val fullUrl = if (href.startsWith("http")) href else "$seirsandukUrl/${href.trimStart('/')}"
+                    results.add(
+                        newLiveSearchResponse(
+                            name = title,
+                            url  = fullUrl,
+                            type = TvType.Live
+                        ) {
+                            this.posterUrl = posterUrl
+                        }
+                    )
+                }
+            }
+        } catch (e: Exception) { }
+
+        // 2. Search Cinemeta Movies
+        try {
+            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
+            val searchUrl = "$mainUrl/catalog/movie/top/search=$encoded.json"
+            val response = app.get(searchUrl, headers = commonHeaders).text
+            val json = JSONObject(response)
+            val metas = json.optJSONArray("metas") ?: JSONArray()
+
+            for (i in 0 until metas.length()) {
+                val meta = metas.optJSONObject(i) ?: continue
+                val imdbId = meta.optString("id", "").trim()
+                val name = meta.optString("name", "").trim()
+                val poster = meta.optString("poster", "").trim()
+                val yearStr = meta.optString("releaseInfo", "").trim()
+                val year = yearStr.take(4).toIntOrNull()
+                val imdbRating = meta.optString("imdbRating", "").trim()
+
+                if (name.isEmpty() || imdbId.isEmpty()) continue
+
+                val detailUrl = "$mainUrl/meta/movie/$imdbId.json"
+                val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
+
+                results.add(
+                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            }
+        } catch (e: Exception) { }
+
+        // 3. Search Cinemeta Series
+        try {
+            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
+            val searchUrl = "$mainUrl/catalog/series/top/search=$encoded.json"
+            val response = app.get(searchUrl, headers = commonHeaders).text
+            val json = JSONObject(response)
+            val metas = json.optJSONArray("metas") ?: JSONArray()
+
+            for (i in 0 until metas.length()) {
+                val meta = metas.optJSONObject(i) ?: continue
+                val imdbId = meta.optString("id", "").trim()
+                val name = meta.optString("name", "").trim()
+                val poster = meta.optString("poster", "").trim()
+                val yearStr = meta.optString("releaseInfo", "").trim()
+                val year = yearStr.take(4).toIntOrNull()
+
+                if (name.isEmpty() || imdbId.isEmpty()) continue
+
+                val detailUrl = "$mainUrl/meta/series/$imdbId.json"
+
+                results.add(
+                    newTvSeriesSearchResponse(name, detailUrl, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            }
+        } catch (e: Exception) { }
+
+
+        return results
     }
 
     // ==========================================
@@ -980,15 +946,30 @@ class BGFLIXProvider : MainAPI() {
         )
 
         val apiType = if (type == "series") "series" else "movie"
-        val orderedServers = listOf("Sirius", "Light", "Polaris", "Nebula")
+        val servers = try {
+            val srvJson = JSONObject(app.get("$cinejoyApi/servers", headers = cjHeaders, timeout = 6).text)
+            val arr = srvJson.optJSONArray("servers") ?: JSONArray()
+            val list = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val sname = obj.optString("name", "")
+                if (sname.isNotBlank() && obj.optString("status", "ok") == "ok") {
+                    list.add(sname)
+                }
+            }
+            list.ifEmpty { listOf("Sirius", "Light", "Polaris", "Nebula") }
+        } catch (_: Exception) {
+            listOf("Sirius", "Light", "Polaris", "Nebula")
+        }
+
+        // Order Sirius & Light & Polaris first for fastest 1080p/4K English playback
+        val preferredOrder = listOf("Sirius", "Polaris", "Light", "Nebula")
+        val orderedServers = preferredOrder.filter { it in servers } + servers.filter { it !in preferredOrder }
         val encTitle = URLEncoder.encode(title, "UTF-8")
 
-        val firstFound = CompletableDeferred<Boolean>()
-        var anyFound = false
-
-        supervisorScope {
-            val jobs = orderedServers.map { srv ->
-                launch {
+        val results = coroutineScope {
+            orderedServers.map { srv ->
+                async {
                     try {
                         val targetUrl = buildString {
                             append("$cinejoyApi/?title=$encTitle&type=$apiType")
@@ -1006,11 +987,11 @@ class BGFLIXProvider : MainAPI() {
                             timeout = 8
                         ).text
                         val encJson = JSONObject(encResText)
-                        if (encJson.optInt("status", 0) != 200) return@launch
-                        val resObj = encJson.optJSONObject("result") ?: return@launch
+                        if (encJson.optInt("status", 0) != 200) return@async false
+                        val resObj = encJson.optJSONObject("result") ?: return@async false
                         val encDataStr = resObj.optString("data", "")
-                        val stateObj = resObj.optJSONObject("state") ?: return@launch
-                        if (encDataStr.isBlank()) return@launch
+                        val stateObj = resObj.optJSONObject("state") ?: return@async false
+                        if (encDataStr.isBlank()) return@async false
 
                         val padded = encDataStr + "=".repeat((4 - encDataStr.length % 4) % 4)
                         val decodedData = Base64.decode(padded, Base64.URL_SAFE)
@@ -1040,8 +1021,8 @@ class BGFLIXProvider : MainAPI() {
                             timeout = 10
                         ).text
                         val decJson = JSONObject(decResText)
-                        val dataObj = decJson.optJSONObject("result")?.optJSONObject("data") ?: return@launch
-                        val streamArr = dataObj.optJSONArray("stream") ?: return@launch
+                        val dataObj = decJson.optJSONObject("result")?.optJSONObject("data") ?: return@async false
+                        val streamArr = dataObj.optJSONArray("stream") ?: return@async false
 
                         var anySrv = false
                         for (i in 0 until streamArr.length()) {
@@ -1093,25 +1074,14 @@ class BGFLIXProvider : MainAPI() {
                                 }
                             }
                         }
-                        if (anySrv) {
-                            anyFound = true
-                            firstFound.complete(true)
-                        }
-                    } catch (_: Exception) { }
+                        anySrv
+                    } catch (_: Exception) {
+                        false
+                    }
                 }
-            }
-
-            // Wait for the fastest server, then allow a brief 900ms grace window for 4K/extra servers
-            // so CloudStream exits "Skip loading" automatically and starts playback immediately.
-            val gotFirst = withTimeoutOrNull(7000L) { firstFound.await() } == true
-            if (gotFirst) {
-                withTimeoutOrNull(900L) {
-                    jobs.forEach { it.join() }
-                }
-            }
-            jobs.forEach { it.cancel() }
+            }.awaitAll()
         }
-        return anyFound
+        return results.any { it }
     }
 
     private suspend fun loadHDLinks(
@@ -1160,9 +1130,8 @@ class BGFLIXProvider : MainAPI() {
                     false
                 }
             }
+            subJob.await()
             if (cjJob.await()) foundAny = true
-            withTimeoutOrNull(600L) { subJob.await() }
-            subJob.cancel()
         }
 
         return foundAny
