@@ -615,14 +615,53 @@ class BGFLIXProvider : MainAPI() {
     //    License check enforced here as the primary gate
     // ==========================================
 
+    private data class RankedSubtitle(
+        val label: String,
+        val url: String,
+        val score: Int,
+        val isFps25: Boolean
+    )
+
+    private fun scoreSubtitleRelease(
+        releaseName: String,
+        subUrl: String,
+        isAi: Boolean,
+        sourceBonus: Int
+    ): Pair<Int, Boolean> {
+        val text = "$releaseName $subUrl".lowercase()
+        val isCam = Regex("""\b(cam|hdcam|ts|telesync|tc|telecine|workprint|wp)\b""").containsMatchIn(text)
+        if (isCam) return -9999 to false
+
+        val isFps25 = text.contains("fps=25") || Regex("""\b(25fps|pal)\b""").containsMatchIn(text)
+        var score = sourceBonus
+
+        // Prefer WEB-DL / WEBRip / Streaming releases (closest timing match to Cinejoy HD streams)
+        if (Regex("""web[-_. ]?dl|web[-_. ]?rip|\b(nf|amzn|dsnp|hmax|atvp|web)\b""").containsMatchIn(text)) {
+            score += 120
+        } else if (Regex("""blu[-_. ]?ray|bdrip|brrip|1080p|2160p|4k""").containsMatchIn(text)) {
+            score += 95
+        }
+
+        if (text.contains("23.976") || text.contains("23.98") || Regex("""\b24fps\b""").containsMatchIn(text)) {
+            score += 55
+        }
+
+        if (!isAi) score += 35 else score -= 30
+        if (Regex("""dvdrip|xvid|divx|hdtv|pdtv""").containsMatchIn(text)) score -= 45
+        if (isFps25) score -= 200
+
+        return score to isFps25
+    }
+
     private suspend fun fetchBulgarianSubtitles(
         imdbId: String,
         season: Int? = null,
         episode: Int? = null,
         subtitleCallback: (SubtitleFile) -> Unit
     ) {
-        coroutineScope {
+        val collected = coroutineScope {
             val homesJob = async {
+                val list = mutableListOf<RankedSubtitle>()
                 try {
                     val url = if (season != null && episode != null) {
                         "https://opensubtitles.stremio.homes/bg/ai-translated=true|from=all|auto-adjustment=true/subtitles/series/$imdbId:$season:$episode.json"
@@ -630,25 +669,31 @@ class BGFLIXProvider : MainAPI() {
                         "https://opensubtitles.stremio.homes/bg/ai-translated=true|from=all|auto-adjustment=true/subtitles/movie/$imdbId.json"
                     }
                     val resp = app.get(url, timeout = 8).text
-                    val arr = JSONObject(resp).optJSONArray("subtitles") ?: return@async
-                    for (i in 0 until minOf(arr.length(), 10)) {
+                    val arr = JSONObject(resp).optJSONArray("subtitles") ?: return@async list
+                    for (i in 0 until minOf(arr.length(), 15)) {
                         val item = arr.optJSONObject(i) ?: continue
                         val subUrl = item.optString("url", "")
+                        if (subUrl.isBlank()) continue
                         val title = item.optString("title", "Sync")
-                        val aiTag = if (item.optBoolean("ai_translated", false)) " [AI-Sync]" else ""
-                        if (subUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438$aiTag ($title)",
-                                    url = subUrl
-                                )
+                        val isAi = item.optBoolean("ai_translated", false)
+                        val (score, isFps25) = scoreSubtitleRelease(title, subUrl, isAi, 15)
+                        if (score <= -9000) continue
+                        val aiTag = if (isAi) " [AI-Sync]" else ""
+                        list.add(
+                            RankedSubtitle(
+                                label = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438$aiTag ($title)",
+                                url = subUrl,
+                                score = score,
+                                isFps25 = isFps25
                             )
-                        }
+                        )
                     }
                 } catch (_: Exception) { }
+                list
             }
 
             val osV3Job = async {
+                val list = mutableListOf<RankedSubtitle>()
                 try {
                     val osUrl = if (season != null && episode != null) {
                         "https://opensubtitles-v3.strem.io/subtitles/series/$imdbId:$season:$episode.json"
@@ -656,30 +701,35 @@ class BGFLIXProvider : MainAPI() {
                         "https://opensubtitles-v3.strem.io/subtitles/movie/$imdbId.json"
                     }
                     val osResp = app.get(osUrl, timeout = 8).text
-                    val osArr = JSONObject(osResp).optJSONArray("subtitles") ?: return@async
+                    val osArr = JSONObject(osResp).optJSONArray("subtitles") ?: return@async list
                     var osCount = 0
                     for (i in 0 until osArr.length()) {
                         val item = osArr.optJSONObject(i) ?: continue
                         val lang = item.optString("lang", "")
                         if (!lang.equals("bul", ignoreCase = true)) continue
                         val subUrl = item.optString("url", "")
+                        if (subUrl.isBlank()) continue
                         val relName = item.optString("movieReleaseName", "")
                             .ifBlank { item.optString("subtitleFileName", "Sync") }
-                        if (subUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OSv3 - $relName)",
-                                    url = subUrl
-                                )
+                        val (score, isFps25) = scoreSubtitleRelease(relName, subUrl, isAi = false, sourceBonus = 20)
+                        if (score <= -9000) continue
+                        list.add(
+                            RankedSubtitle(
+                                label = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OSv3 - $relName)",
+                                url = subUrl,
+                                score = score,
+                                isFps25 = isFps25
                             )
-                            osCount++
-                            if (osCount >= 8) break
-                        }
+                        )
+                        osCount++
+                        if (osCount >= 12) break
                     }
                 } catch (_: Exception) { }
+                list
             }
 
             val bgAddonJob = async {
+                val list = mutableListOf<RankedSubtitle>()
                 try {
                     val subUrl = if (season != null && episode != null) {
                         "https://bulgarian-subs-addon.onrender.com/subtitles/series/$imdbId:$season:$episode.json"
@@ -687,10 +737,11 @@ class BGFLIXProvider : MainAPI() {
                         "https://bulgarian-subs-addon.onrender.com/subtitles/movie/$imdbId.json"
                     }
                     val subResp = app.get(subUrl, timeout = 10).text
-                    val subArr = JSONObject(subResp).optJSONArray("subtitles") ?: return@async
+                    val subArr = JSONObject(subResp).optJSONArray("subtitles") ?: return@async list
                     for (i in 0 until subArr.length()) {
                         val item = subArr.optJSONObject(i) ?: continue
                         val rawSubUrl = item.optString("url")
+                        if (rawSubUrl.isBlank()) continue
                         val subName = item.optString("name", "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438")
                         val subId = item.optString("id", "")
                         val srcTag = when {
@@ -699,20 +750,40 @@ class BGFLIXProvider : MainAPI() {
                             subId.contains("land", ignoreCase = true) -> "SubsLand"
                             else -> "BG"
                         }
-                        if (rawSubUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag - $subName)",
-                                    url = rawSubUrl
-                                )
-                            )
+                        val srcBonus = if (srcTag == "Subsunacs") 18 else 12
+                        val (score, isFps25) = scoreSubtitleRelease(subName, rawSubUrl, isAi = false, sourceBonus = srcBonus)
+                        if (score <= -9000) continue
+                        val fpsTag = when {
+                            rawSubUrl.contains("fps=23.976", true) -> " • 23.976fps"
+                            isFps25 -> " • 25fps"
+                            else -> ""
                         }
+                        list.add(
+                            RankedSubtitle(
+                                label = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag$fpsTag - $subName)",
+                                url = rawSubUrl,
+                                score = score,
+                                isFps25 = isFps25
+                            )
+                        )
                     }
                 } catch (_: Exception) { }
+                list
             }
 
-            listOf(homesJob, osV3Job, bgAddonJob).awaitAll()
+            listOf(homesJob, osV3Job, bgAddonJob).awaitAll().flatten()
         }
+
+        // Drop 25fps (PAL) drift subtitles whenever standard 23.976/24fps subs are available
+        val hasStandardFps = collected.any { !it.isFps25 }
+        val filtered = if (hasStandardFps) collected.filter { !it.isFps25 } else collected
+
+        filtered
+            .distinctBy { it.url }
+            .sortedByDescending { it.score }
+            .forEach { sub ->
+                subtitleCallback.invoke(SubtitleFile(lang = sub.label, url = sub.url))
+            }
     }
 
     override suspend fun loadLinks(
