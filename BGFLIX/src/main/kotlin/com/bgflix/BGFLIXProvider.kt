@@ -1006,11 +1006,11 @@ class BGFLIXProvider : MainAPI() {
                             timeout = 8
                         ).text
                         val encJson = JSONObject(encResText)
-                        if (encJson.optInt("status", 0) != 200) return@async false
-                        val resObj = encJson.optJSONObject("result") ?: return@async false
+                        if (encJson.optInt("status", 0) != 200) return@launch
+                        val resObj = encJson.optJSONObject("result") ?: return@launch
                         val encDataStr = resObj.optString("data", "")
-                        val stateObj = resObj.optJSONObject("state") ?: return@async false
-                        if (encDataStr.isBlank()) return@async false
+                        val stateObj = resObj.optJSONObject("state") ?: return@launch
+                        if (encDataStr.isBlank()) return@launch
 
                         val padded = encDataStr + "=".repeat((4 - encDataStr.length % 4) % 4)
                         val decodedData = Base64.decode(padded, Base64.URL_SAFE)
@@ -1040,8 +1040,8 @@ class BGFLIXProvider : MainAPI() {
                             timeout = 10
                         ).text
                         val decJson = JSONObject(decResText)
-                        val dataObj = decJson.optJSONObject("result")?.optJSONObject("data") ?: return@async false
-                        val streamArr = dataObj.optJSONArray("stream") ?: return@async false
+                        val dataObj = decJson.optJSONObject("result")?.optJSONObject("data") ?: return@launch
+                        val streamArr = dataObj.optJSONArray("stream") ?: return@launch
 
                         var anySrv = false
                         for (i in 0 until streamArr.length()) {
