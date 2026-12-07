@@ -639,7 +639,7 @@ class BGFLIXProvider : MainAPI() {
                         if (subUrl.isNotBlank()) {
                             subtitleCallback.invoke(
                                 SubtitleFile(
-                                    lang = "Bulgarian$aiTag ($title)",
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438$aiTag ($title)",
                                     url = subUrl
                                 )
                             )
@@ -668,7 +668,7 @@ class BGFLIXProvider : MainAPI() {
                         if (subUrl.isNotBlank()) {
                             subtitleCallback.invoke(
                                 SubtitleFile(
-                                    lang = "Bulgarian (OSv3 - $relName)",
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (OSv3 - $relName)",
                                     url = subUrl
                                 )
                             )
@@ -702,7 +702,7 @@ class BGFLIXProvider : MainAPI() {
                         if (rawSubUrl.isNotBlank()) {
                             subtitleCallback.invoke(
                                 SubtitleFile(
-                                    lang = "Bulgarian ($srcTag - $subName)",
+                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag - $subName)",
                                     url = rawSubUrl
                                 )
                             )
@@ -1099,7 +1099,7 @@ class BGFLIXProvider : MainAPI() {
                                     val cUrl = cap.optString("url", "")
                                     val cLang = cap.optString("language", cap.optString("id", ""))
                                     if (cUrl.isNotBlank() && (cLang.contains("bg", true) || cLang.contains("bul", true))) {
-                                        subtitleCallback.invoke(SubtitleFile(lang = "Bulgarian ($srv)", url = cUrl))
+                                        subtitleCallback.invoke(SubtitleFile(lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srv)", url = cUrl))
                                     }
                                 }
                             }
