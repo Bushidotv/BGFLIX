@@ -348,99 +348,129 @@ class BGFLIXProvider : MainAPI() {
     // ==========================================
     // 2. SEARCH
     // ==========================================
-    override suspend fun search(query: String): List<SearchResponse> {
-        val results = mutableListOf<SearchResponse>()
+    private suspend fun isPosterReachable(posterUrl: String): Boolean {
+        if (posterUrl.isBlank()) return false
+        return try {
+            val res = app.head(posterUrl, timeout = 3)
+            res.code in 200..299
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    override suspend fun search(query: String): List<SearchResponse> = coroutineScope {
         val cleanQuery = query.trim()
+        if (cleanQuery.isEmpty()) return@coroutineScope emptyList()
+        val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
 
-        // 1. Search Live TV
-        try {
-            val liveHtml = app.get("$seirsandukUrl/", headers = liveHeaders).text
-            val liveDoc = Jsoup.parse(liveHtml)
-            liveDoc.select("#channels li a").forEach { el ->
-                val title = el.text().trim()
-                val href = el.attr("href")
-                val img = el.select("img").attr("src")
-                val posterUrl = getHighResLogo(title, img)
+        // 1. Search Live TV (parallel)
+        val liveDeferred = async {
+            val liveList = mutableListOf<SearchResponse>()
+            try {
+                val liveHtml = app.get("$seirsandukUrl/", headers = liveHeaders).text
+                val liveDoc = Jsoup.parse(liveHtml)
+                liveDoc.select("#channels li a").forEach { el ->
+                    val title = el.text().trim()
+                    val href = el.attr("href")
+                    val img = el.select("img").attr("src")
+                    val posterUrl = getHighResLogo(title, img)
 
-                if (title.isNotEmpty() && title.contains(cleanQuery, ignoreCase = true)) {
-                    val fullUrl = if (href.startsWith("http")) href else "$seirsandukUrl/${href.trimStart('/')}"
-                    results.add(
-                        newLiveSearchResponse(
-                            name = title,
-                            url  = fullUrl,
-                            type = TvType.Live
-                        ) {
-                            this.posterUrl = posterUrl
+                    if (title.isNotEmpty() && title.contains(cleanQuery, ignoreCase = true)) {
+                        val fullUrl = if (href.startsWith("http")) href else "$seirsandukUrl/${href.trimStart('/')}"
+                        liveList.add(
+                            newLiveSearchResponse(
+                                name = title,
+                                url  = fullUrl,
+                                type = TvType.Live
+                            ) {
+                                this.posterUrl = posterUrl
+                            }
+                        )
+                    }
+                }
+            } catch (_: Exception) { }
+            liveList
+        }
+
+        // 2. Search Cinemeta Movies & filter out 404/posterless dead entries
+        val movieDeferred = async {
+            val rawMovies = mutableListOf<Pair<String, SearchResponse>>()
+            try {
+                val searchUrl = "$mainUrl/catalog/movie/top/search=$encoded.json"
+                val response = app.get(searchUrl, headers = commonHeaders).text
+                val json = JSONObject(response)
+                val metas = json.optJSONArray("metas") ?: JSONArray()
+
+                for (i in 0 until metas.length()) {
+                    val meta = metas.optJSONObject(i) ?: continue
+                    val imdbId = meta.optString("id", "").trim()
+                    val name = meta.optString("name", "").trim()
+                    val poster = meta.optString("poster", "").trim()
+                    val yearStr = meta.optString("releaseInfo", "").trim()
+                    val year = yearStr.take(4).toIntOrNull()
+                    val imdbRating = meta.optString("imdbRating", "").trim()
+
+                    if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
+
+                    val detailUrl = "$mainUrl/meta/movie/$imdbId.json"
+                    val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
+
+                    rawMovies.add(
+                        poster to newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                            this.posterUrl = poster
+                            this.year = year
+                            this.quality = SearchQuality.HD
                         }
                     )
                 }
-            }
-        } catch (e: Exception) { }
+            } catch (_: Exception) { }
 
-        // 2. Search Cinemeta Movies
-        try {
-            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
-            val searchUrl = "$mainUrl/catalog/movie/top/search=$encoded.json"
-            val response = app.get(searchUrl, headers = commonHeaders).text
-            val json = JSONObject(response)
-            val metas = json.optJSONArray("metas") ?: JSONArray()
+            rawMovies.map { (poster, item) ->
+                async { if (isPosterReachable(poster)) item else null }
+            }.awaitAll().filterNotNull()
+        }
 
-            for (i in 0 until metas.length()) {
-                val meta = metas.optJSONObject(i) ?: continue
-                val imdbId = meta.optString("id", "").trim()
-                val name = meta.optString("name", "").trim()
-                val poster = meta.optString("poster", "").trim()
-                val yearStr = meta.optString("releaseInfo", "").trim()
-                val year = yearStr.take(4).toIntOrNull()
-                val imdbRating = meta.optString("imdbRating", "").trim()
+        // 3. Search Cinemeta Series & filter out 404/posterless dead entries
+        val seriesDeferred = async {
+            val rawSeries = mutableListOf<Pair<String, SearchResponse>>()
+            try {
+                val searchUrl = "$mainUrl/catalog/series/top/search=$encoded.json"
+                val response = app.get(searchUrl, headers = commonHeaders).text
+                val json = JSONObject(response)
+                val metas = json.optJSONArray("metas") ?: JSONArray()
 
-                if (name.isEmpty() || imdbId.isEmpty()) continue
+                for (i in 0 until metas.length()) {
+                    val meta = metas.optJSONObject(i) ?: continue
+                    val imdbId = meta.optString("id", "").trim()
+                    val name = meta.optString("name", "").trim()
+                    val poster = meta.optString("poster", "").trim()
+                    val yearStr = meta.optString("releaseInfo", "").trim()
+                    val year = yearStr.take(4).toIntOrNull()
 
-                val detailUrl = "$mainUrl/meta/movie/$imdbId.json"
-                val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
+                    if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
 
-                results.add(
-                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                        this.posterUrl = poster
-                        this.year = year
-                        this.quality = SearchQuality.HD
-                    }
-                )
-            }
-        } catch (e: Exception) { }
+                    val detailUrl = "$mainUrl/meta/series/$imdbId.json"
 
-        // 3. Search Cinemeta Series
-        try {
-            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
-            val searchUrl = "$mainUrl/catalog/series/top/search=$encoded.json"
-            val response = app.get(searchUrl, headers = commonHeaders).text
-            val json = JSONObject(response)
-            val metas = json.optJSONArray("metas") ?: JSONArray()
+                    rawSeries.add(
+                        poster to newTvSeriesSearchResponse(name, detailUrl, TvType.TvSeries) {
+                            this.posterUrl = poster
+                            this.year = year
+                            this.quality = SearchQuality.HD
+                        }
+                    )
+                }
+            } catch (_: Exception) { }
 
-            for (i in 0 until metas.length()) {
-                val meta = metas.optJSONObject(i) ?: continue
-                val imdbId = meta.optString("id", "").trim()
-                val name = meta.optString("name", "").trim()
-                val poster = meta.optString("poster", "").trim()
-                val yearStr = meta.optString("releaseInfo", "").trim()
-                val year = yearStr.take(4).toIntOrNull()
+            rawSeries.map { (poster, item) ->
+                async { if (isPosterReachable(poster)) item else null }
+            }.awaitAll().filterNotNull()
+        }
 
-                if (name.isEmpty() || imdbId.isEmpty()) continue
-
-                val detailUrl = "$mainUrl/meta/series/$imdbId.json"
-
-                results.add(
-                    newTvSeriesSearchResponse(name, detailUrl, TvType.TvSeries) {
-                        this.posterUrl = poster
-                        this.year = year
-                        this.quality = SearchQuality.HD
-                    }
-                )
-            }
-        } catch (e: Exception) { }
-
-
-        return results
+        val results = mutableListOf<SearchResponse>()
+        results.addAll(liveDeferred.await())
+        results.addAll(movieDeferred.await())
+        results.addAll(seriesDeferred.await())
+        results
     }
 
     // ==========================================
