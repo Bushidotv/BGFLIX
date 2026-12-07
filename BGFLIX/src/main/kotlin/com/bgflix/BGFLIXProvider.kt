@@ -10,9 +10,13 @@ import org.json.JSONObject
 import org.json.JSONArray
 import android.util.Base64
 import java.net.URI
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -976,30 +980,15 @@ class BGFLIXProvider : MainAPI() {
         )
 
         val apiType = if (type == "series") "series" else "movie"
-        val servers = try {
-            val srvJson = JSONObject(app.get("$cinejoyApi/servers", headers = cjHeaders, timeout = 6).text)
-            val arr = srvJson.optJSONArray("servers") ?: JSONArray()
-            val list = mutableListOf<String>()
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val sname = obj.optString("name", "")
-                if (sname.isNotBlank() && obj.optString("status", "ok") == "ok") {
-                    list.add(sname)
-                }
-            }
-            list.ifEmpty { listOf("Sirius", "Light", "Polaris", "Nebula") }
-        } catch (_: Exception) {
-            listOf("Sirius", "Light", "Polaris", "Nebula")
-        }
-
-        // Order Sirius & Light & Polaris first for fastest 1080p/4K English playback
-        val preferredOrder = listOf("Sirius", "Polaris", "Light", "Nebula")
-        val orderedServers = preferredOrder.filter { it in servers } + servers.filter { it !in preferredOrder }
+        val orderedServers = listOf("Sirius", "Light", "Polaris", "Nebula")
         val encTitle = URLEncoder.encode(title, "UTF-8")
 
-        val results = coroutineScope {
-            orderedServers.map { srv ->
-                async {
+        val firstFound = CompletableDeferred<Boolean>()
+        var anyFound = false
+
+        supervisorScope {
+            val jobs = orderedServers.map { srv ->
+                launch {
                     try {
                         val targetUrl = buildString {
                             append("$cinejoyApi/?title=$encTitle&type=$apiType")
@@ -1104,14 +1093,25 @@ class BGFLIXProvider : MainAPI() {
                                 }
                             }
                         }
-                        anySrv
-                    } catch (_: Exception) {
-                        false
-                    }
+                        if (anySrv) {
+                            anyFound = true
+                            firstFound.complete(true)
+                        }
+                    } catch (_: Exception) { }
                 }
-            }.awaitAll()
+            }
+
+            // Wait for the fastest server, then allow a brief 900ms grace window for 4K/extra servers
+            // so CloudStream exits "Skip loading" automatically and starts playback immediately.
+            val gotFirst = withTimeoutOrNull(7000L) { firstFound.await() } == true
+            if (gotFirst) {
+                withTimeoutOrNull(900L) {
+                    jobs.forEach { it.join() }
+                }
+            }
+            jobs.forEach { it.cancel() }
         }
-        return results.any { it }
+        return anyFound
     }
 
     private suspend fun loadHDLinks(
@@ -1160,8 +1160,9 @@ class BGFLIXProvider : MainAPI() {
                     false
                 }
             }
-            subJob.await()
             if (cjJob.await()) foundAny = true
+            withTimeoutOrNull(600L) { subJob.await() }
+            subJob.cancel()
         }
 
         return foundAny
