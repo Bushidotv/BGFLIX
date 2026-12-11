@@ -58,6 +58,95 @@ class BGFLIXProvider : MainAPI() {
     )
 
     private val defaultPoster = "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png"
+    private data class DocItem(val type: String, val imdbId: String, val name: String, val year: Int, val rating: String)
+    private val curatedDocsList = listOf(
+        DocItem("series", "tt9253866", "Our Planet", 2019, "9.2"),
+        DocItem("series", "tt9805674", "Planet Earth III", 2023, "9.1"),
+        DocItem("series", "tt8420184", "The Last Dance", 2020, "9.0"),
+        DocItem("series", "tt10541088", "Clarkson's Farm", 2021, "9.0"),
+        DocItem("movie", "tt11989890", "David Attenborough: A Life on Our Planet", 2020, "8.9"),
+        DocItem("movie", "tt24082438", "20 Days in Mariupol", 2023, "8.6"),
+        DocItem("movie", "tt36150957", "Don't Look Back in Anger", 2026, "8.6"),
+        DocItem("movie", "tt1152758", "Dear Zachary: A Letter to a Son About His Father", 2015, "8.5"),
+        DocItem("movie", "tt0103767", "Baraka", 1993, "8.5"),
+        DocItem("series", "tt10802170", "The Rehearsal", 2022, "8.5"),
+        DocItem("movie", "tt9617456", "For Sama", 2019, "8.5"),
+        DocItem("series", "tt5189670", "Making a Murderer", 2015, "8.5"),
+        DocItem("series", "tt8289930", "Formula 1: Drive to Survive", 2019, "8.5"),
+        DocItem("movie", "tt1424432", "Senna", 2011, "8.4"),
+        DocItem("series", "tt10324164", "Prehistoric Planet", 2022, "8.4"),
+        DocItem("movie", "tt0770802", "Samsara", 2012, "8.4"),
+        DocItem("movie", "tt3674140", "The Salt of the Earth", 2014, "8.4"),
+        DocItem("movie", "tt1313104", "The Cove", 2009, "8.4"),
+        DocItem("series", "tt14674086", "Welcome to Wrexham", 2022, "8.3"),
+        DocItem("movie", "tt0110057", "Hoop Dreams", 1994, "8.3"),
+        DocItem("series", "tt0383126", "MythBusters", 2003, "8.3"),
+        DocItem("movie", "tt9098872", "The Rescue", 2021, "8.3"),
+        DocItem("movie", "tt1645089", "Inside Job", 2010, "8.2"),
+        DocItem("movie", "tt2125608", "Searching for Sugar Man", 2012, "8.2"),
+        DocItem("movie", "tt2375605", "The Act of Killing", 2012, "8.2"),
+        DocItem("movie", "tt30953759", "No Other Land", 2025, "8.2"),
+        DocItem("movie", "tt7905466", "They Shall Not Grow Old", 2019, "8.2"),
+        DocItem("movie", "tt0085809", "Koyaanisqatsi", 1983, "8.2"),
+        DocItem("movie", "tt0100332", "Paris Is Burning", 1990, "8.2"),
+        DocItem("movie", "tt5895028", "13th", 2016, "8.2"),
+        DocItem("movie", "tt12888462", "My Octopus Teacher", 2020, "8.1"),
+        DocItem("movie", "tt7775622", "Free Solo", 2018, "8.1"),
+        DocItem("movie", "tt2545118", "Blackfish", 2013, "8.1"),
+        DocItem("movie", "tt8760684", "Apollo 11", 2019, "8.1"),
+        DocItem("movie", "tt14152756", "Seaspiracy", 2021, "8.1"),
+        DocItem("movie", "tt7286916", "The Dawn Wall", 2017, "8.1"),
+        DocItem("series", "tt14524712", "Beckham", 2023, "8.1"),
+        DocItem("movie", "tt4044364", "Citizenfour", 2014, "8.0"),
+        DocItem("movie", "tt1185616", "Waltz with Bashir", 2008, "8.0"),
+        DocItem("series", "tt11714334", "Limitless", 2022, "8.0"),
+        DocItem("movie", "tt0923752", "The King of Kong: A Fistful of Quarters", 2008, "8.0"),
+        DocItem("movie", "tt0109508", "Crumb", 1995, "8.0"),
+        DocItem("series", "tt11318602", "Don't F**k with Cats: Hunting an Internet Killer", 2019, "8.0"),
+        DocItem("movie", "tt0310793", "Bowling for Columbine", 2002, "7.9"),
+        DocItem("movie", "tt1587707", "Exit Through the Gift Shop", 2010, "7.9"),
+        DocItem("movie", "tt45368240", "You Can See Everything", 2026, "7.9"),
+        DocItem("movie", "tt0096257", "The Thin Blue Line", 1988, "7.9"),
+        DocItem("movie", "tt6333060", "Icarus", 2017, "7.9"),
+        DocItem("movie", "tt5804038", "I Am Not Your Negro", 2017, "7.9"),
+        DocItem("movie", "tt8430054", "Flee", 2021, "7.9"),
+        DocItem("movie", "tt0118147", "When We Were Kings", 1997, "7.9"),
+        DocItem("movie", "tt0379557", "Touching the Void", 2004, "7.9"),
+        DocItem("movie", "tt2870648", "Amy", 2015, "7.8"),
+        DocItem("movie", "tt0427312", "Grizzly Man", 2005, "7.8"),
+        DocItem("movie", "tt1286537", "Food, Inc.", 2009, "7.8"),
+        DocItem("movie", "tt7455754", "The Game Changers", 2018, "7.8"),
+        DocItem("movie", "tt1772925", "Jiro Dreams of Sushi", 2012, "7.8"),
+        DocItem("movie", "tt1155592", "Man on Wire", 2008, "7.7"),
+        DocItem("movie", "tt1093824", "Encounters at the End of the World", 2007, "7.7"),
+        DocItem("movie", "tt14079374", "14 Peaks: Nothing Is Impossible", 2021, "7.7"),
+        DocItem("movie", "tt21819228", "Stutz", 2022, "7.7"),
+        DocItem("movie", "tt11464826", "The Social Dilemma", 2020, "7.6"),
+        DocItem("movie", "tt7664504", "Three Identical Strangers", 2018, "7.6"),
+        DocItem("movie", "tt7689964", "RBG", 2018, "7.6"),
+        DocItem("movie", "tt16227014", "Fire of Love", 2022, "7.6"),
+        DocItem("movie", "tt0342172", "Capturing the Friedmans", 2003, "7.6"),
+        DocItem("movie", "tt0361596", "Fahrenheit 9/11", 2004, "7.5"),
+        DocItem("movie", "tt0098213", "Roger & Me", 1989, "7.5"),
+        DocItem("movie", "tt0428803", "March of the Penguins", 2005, "7.5"),
+        DocItem("movie", "tt11394298", "The Mole Agent", 2020, "7.5"),
+        DocItem("movie", "tt8258074", "Fantastic Fungi", 2019, "7.5"),
+        DocItem("movie", "tt0497116", "An Inconvenient Truth", 2006, "7.4"),
+        DocItem("movie", "tt9351980", "American Factory", 2019, "7.4"),
+        DocItem("movie", "tt0486358", "Jesus Camp", 2006, "7.4"),
+        DocItem("movie", "tt1559549", "Restrepo", 2010, "7.4"),
+        DocItem("movie", "tt1664894", "Cave of Forgotten Dreams", 2026, "7.4"),
+        DocItem("movie", "tt1966604", "The Imposter", 2012, "7.4"),
+        DocItem("series", "tt22807484", "Ancient Apocalypse", 2022, "7.3"),
+        DocItem("movie", "tt18555320", "Return to Space", 2022, "7.3"),
+        DocItem("movie", "tt4126304", "Cartel Land", 2015, "7.3"),
+        DocItem("movie", "tt0390521", "Super Size Me", 2004, "7.2"),
+        DocItem("movie", "tt5541848", "What the Health", 2017, "7.2"),
+        DocItem("movie", "tt1584016", "Catfish", 2010, "7.1"),
+        DocItem("movie", "tt3263520", "Ivory Tower", 2014, "7.0"),
+        DocItem("movie", "tt39150120", "The AI Doc: Or How I Became an Apocaloptimist", 2026, "6.8")
+    )
+
     // Cross-category deduplication + automatic daily rotation (resets every 24h UTC)
     private val seenHomeOwners = ConcurrentHashMap<String, String>()
     @Volatile private var lastDedupDay: Long = -1L
@@ -68,6 +157,10 @@ class BGFLIXProvider : MainAPI() {
             synchronized(seenHomeOwners) {
                 if (lastDedupDay != today) {
                     seenHomeOwners.clear()
+                    // Pre-reserve all verified documentaries so other rows never steal them from Документални
+                    for (doc in curatedDocsList) {
+                        seenHomeOwners[doc.imdbId] = "curated_docs"
+                    }
                     lastDedupDay = today
                 }
             }
@@ -198,7 +291,7 @@ class BGFLIXProvider : MainAPI() {
         } else if (request.data.startsWith("stream_")) {
             return getStreamingPlatformPage(page, request)
         } else if (request.data == "curated_docs") {
-            return getCuratedDocumentariesPage(request)
+            return getCuratedDocumentariesPage(page, request)
         } else if (request.data.startsWith("cinemeta_")) {
             return getCinemetaPage(page, request)
         }
@@ -206,52 +299,39 @@ class BGFLIXProvider : MainAPI() {
         return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
     }
 
-    private fun getCuratedDocumentariesPage(request: MainPageRequest): HomePageResponse {
-        data class DocItem(val type: String, val imdbId: String, val name: String, val year: Int, val rating: String)
-        // All 20 items live-verified against BGFLIX HD streaming servers
-        val curated = listOf(
-            DocItem("series", "tt9253866",  "Our Planet", 2019, "9.2"),
-            DocItem("series", "tt8420184",  "The Last Dance", 2020, "9.0"),
-            DocItem("movie",  "tt11989890", "David Attenborough: A Life on Our Planet", 2020, "8.9"),
-            DocItem("movie",  "tt24082438", "20 Days in Mariupol", 2023, "8.6"),
-            DocItem("movie",  "tt1424432",  "Senna", 2011, "8.4"),
-            DocItem("series", "tt10324164", "Prehistoric Planet", 2022, "8.4"),
-            DocItem("series", "tt14674086", "Welcome to Wrexham", 2022, "8.3"),
-            DocItem("movie",  "tt0110057",  "Hoop Dreams", 1994, "8.3"),
-            DocItem("movie",  "tt1645089",  "Inside Job", 2010, "8.2"),
-            DocItem("movie",  "tt2125608",  "Searching for Sugar Man", 2012, "8.2"),
-            DocItem("movie",  "tt2375605",  "The Act of Killing", 2012, "8.2"),
-            DocItem("movie",  "tt12888462", "My Octopus Teacher", 2020, "8.1"),
-            DocItem("movie",  "tt7775622",  "Free Solo", 2018, "8.1"),
-            DocItem("movie",  "tt2545118",  "Blackfish", 2013, "8.1"),
-            DocItem("movie",  "tt4044364",  "Citizenfour", 2014, "8.0"),
-            DocItem("movie",  "tt0310793",  "Bowling for Columbine", 2002, "7.9"),
-            DocItem("movie",  "tt1587707",  "Exit Through the Gift Shop", 2010, "7.9"),
-            DocItem("movie",  "tt11464826", "The Social Dilemma", 2020, "7.6"),
-            DocItem("movie",  "tt0361596",  "Fahrenheit 9/11", 2004, "7.5"),
-            DocItem("movie",  "tt0390521",  "Super Size Me", 2004, "7.2")
-        )
-        val dailyCurated = curated.shuffled(dailyRandom(request.data))
-        val items = dailyCurated.mapNotNull { d ->
-            if (!claimHomeItem(d.imdbId, request.data)) return@mapNotNull null
-            val detailUrl = "$mainUrl/meta/${d.type}/${d.imdbId}.json"
-            val poster = "https://images.metahub.space/poster/medium/${d.imdbId}/img"
-            val displayName = "${d.name} \u2b50${d.rating}"
-            if (d.type == "series") {
-                newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
-                    this.posterUrl = poster
-                    this.year = d.year
-                    this.quality = SearchQuality.HD
-                }
-            } else {
-                newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                    this.posterUrl = poster
-                    this.year = d.year
-                    this.quality = SearchQuality.HD
+    private fun getCuratedDocumentariesPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val dailyCurated = curatedDocsList.shuffled(dailyRandom(request.data))
+        val pageSize = 25
+        val startIndex = if (page <= 1) 0 else (page - 1) * pageSize
+        val endIndex = minOf(startIndex + pageSize, dailyCurated.size)
+
+        val items = if (startIndex < dailyCurated.size) {
+            dailyCurated.subList(startIndex, endIndex).map { d ->
+                val detailUrl = "$mainUrl/meta/${d.type}/${d.imdbId}.json"
+                val poster = "https://images.metahub.space/poster/medium/${d.imdbId}/img"
+                val displayName = "${d.name} \u2b50${d.rating}"
+                if (d.type == "series") {
+                    newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.year = d.year
+                        this.quality = SearchQuality.HD
+                    }
+                } else {
+                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                        this.posterUrl = poster
+                        this.year = d.year
+                        this.quality = SearchQuality.HD
+                    }
                 }
             }
+        } else {
+            emptyList()
         }
-        return newHomePageResponse(HomePageList(request.name, items), hasNext = false)
+
+        return newHomePageResponse(
+            HomePageList(request.name, items),
+            hasNext = endIndex < dailyCurated.size
+        )
     }
 
     private suspend fun getStreamingPlatformPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -1268,6 +1348,109 @@ class BGFLIXProvider : MainAPI() {
         return results.any { it }
     }
 
+    private suspend fun loadVidLinkBackup(
+        type: String,
+        tmdbId: Int,
+        season: Int?,
+        episode: Int?,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        if (tmdbId <= 0) return false
+        return try {
+            val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+            val vlHeaders = mapOf(
+                "User-Agent" to ua,
+                "Origin" to "https://vidlink.pro",
+                "Referer" to "https://vidlink.pro/"
+            )
+            val encText = app.get("https://enc-dec.app/api/enc-vidlink?text=$tmdbId", timeout = 8).text
+            val encJson = JSONObject(encText)
+            if (encJson.optInt("status", 0) != 200) return false
+            val encId = encJson.optString("result", "").trim()
+            if (encId.isBlank()) return false
+
+            val apiUrl = if (type == "series" && season != null && episode != null) {
+                "https://vidlink.pro/api/b/tv/$encId/$season/$episode"
+            } else {
+                "https://vidlink.pro/api/b/movie/$encId"
+            }
+
+            val respText = app.get(apiUrl, headers = vlHeaders, timeout = 10).text.trim()
+            if (!respText.startsWith("{")) return false
+            val dataObj = JSONObject(respText)
+            val st = dataObj.optJSONObject("stream") ?: return false
+            val stType = st.optString("type", "")
+            val playlist = st.optString("playlist", "")
+
+            val customHeaders = mutableMapOf<String, String>().apply { putAll(vlHeaders) }
+            st.optJSONObject("headers")?.let { hObj ->
+                hObj.keys().forEach { k ->
+                    val v = hObj.optString(k, "")
+                    if (v.isNotBlank()) customHeaders[k] = v
+                }
+            }
+
+            var anyFound = false
+            if (stType == "hls" && playlist.isNotBlank()) {
+                if (emitHlsVariants("Backup HD", playlist, customHeaders["Referer"] ?: "https://vidlink.pro/", customHeaders, callback)) {
+                    anyFound = true
+                }
+            } else if (stType == "file") {
+                val quals = st.optJSONObject("qualities")
+                quals?.keys()?.forEach { qKey ->
+                    val qObj = quals.optJSONObject(qKey)
+                    val fUrl = qObj?.optString("url", "") ?: ""
+                    if (fUrl.startsWith("http")) {
+                        val qHeaders = mutableMapOf<String, String>().apply { putAll(customHeaders) }
+                        qObj?.optJSONObject("headers")?.let { hObj ->
+                            hObj.keys().forEach { k ->
+                                val v = hObj.optString(k, "")
+                                if (v.isNotBlank()) qHeaders[k] = v
+                            }
+                        }
+                        val qVal = when (qKey.lowercase()) {
+                            "4k", "2160" -> Qualities.P2160.value
+                            "1080" -> Qualities.P1080.value
+                            "720" -> Qualities.P720.value
+                            "480" -> Qualities.P480.value
+                            "360" -> Qualities.P360.value
+                            else -> Qualities.Unknown.value
+                        }
+                        callback.invoke(
+                            newExtractorLink(
+                                source = name,
+                                name = "$name - Backup (${qKey}p EN)",
+                                url = fUrl,
+                                type = if (fUrl.contains(".m3u8")) ExtractorLinkType.M3U8 else INFER_TYPE
+                            ) {
+                                this.referer = qHeaders["Referer"] ?: "https://vidlink.pro/"
+                                this.headers = qHeaders
+                                this.quality = qVal
+                            }
+                        )
+                        anyFound = true
+                    }
+                }
+            }
+
+            val caps = st.optJSONArray("captions")
+            if (caps != null) {
+                for (c in 0 until caps.length()) {
+                    val cap = caps.optJSONObject(c) ?: continue
+                    val cUrl = cap.optString("url", "")
+                    val cLang = cap.optString("language", cap.optString("id", ""))
+                    if (cUrl.isNotBlank() && (cLang.contains("bg", true) || cLang.contains("bul", true))) {
+                        subtitleCallback.invoke(SubtitleFile(lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 (Backup)", url = cUrl))
+                    }
+                }
+            }
+            anyFound
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private suspend fun loadHDLinks(
         data: String,
         subtitleCallback: (SubtitleFile) -> Unit,
@@ -1314,8 +1497,14 @@ class BGFLIXProvider : MainAPI() {
                     false
                 }
             }
+            if (cjJob.await()) {
+                foundAny = true
+            } else if (tmdbId > 0) {
+                if (loadVidLinkBackup(type, tmdbId, season, episode, subtitleCallback, callback)) {
+                    foundAny = true
+                }
+            }
             subJob.await()
-            if (cjJob.await()) foundAny = true
         }
 
         return foundAny
