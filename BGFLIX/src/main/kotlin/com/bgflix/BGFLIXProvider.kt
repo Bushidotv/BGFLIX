@@ -11,6 +11,7 @@ import org.json.JSONArray
 import android.util.Base64
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -57,10 +58,31 @@ class BGFLIXProvider : MainAPI() {
     )
 
     private val defaultPoster = "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png"
-    // Cross-category deduplication: each IMDb ID belongs to only ONE home category row
+    // Cross-category deduplication + automatic daily rotation (resets every 24h UTC)
     private val seenHomeOwners = ConcurrentHashMap<String, String>()
+    @Volatile private var lastDedupDay: Long = -1L
+
+    private fun ensureFreshDaySeed(): Long {
+        val today = System.currentTimeMillis() / 86_400_000L
+        if (lastDedupDay != today) {
+            synchronized(seenHomeOwners) {
+                if (lastDedupDay != today) {
+                    seenHomeOwners.clear()
+                    lastDedupDay = today
+                }
+            }
+        }
+        return today
+    }
+
+    private fun dailyRandom(categoryKey: String): Random {
+        val today = ensureFreshDaySeed()
+        return Random(today * 1_000_003L + categoryKey.hashCode().toLong())
+    }
+
     private fun claimHomeItem(imdbId: String, categoryKey: String): Boolean {
         if (imdbId.isBlank()) return false
+        ensureFreshDaySeed()
         val owner = seenHomeOwners.putIfAbsent(imdbId, categoryKey)
         return owner == null || owner == categoryKey
     }
@@ -209,7 +231,8 @@ class BGFLIXProvider : MainAPI() {
             DocItem("movie",  "tt0361596",  "Fahrenheit 9/11", 2004, "7.5"),
             DocItem("movie",  "tt0390521",  "Super Size Me", 2004, "7.2")
         )
-        val items = curated.mapNotNull { d ->
+        val dailyCurated = curated.shuffled(dailyRandom(request.data))
+        val items = dailyCurated.mapNotNull { d ->
             if (!claimHomeItem(d.imdbId, request.data)) return@mapNotNull null
             val detailUrl = "$mainUrl/meta/${d.type}/${d.imdbId}.json"
             val poster = "https://images.metahub.space/poster/medium/${d.imdbId}/img"
@@ -240,28 +263,41 @@ class BGFLIXProvider : MainAPI() {
         val items = mutableListOf<SearchResponse>()
 
         try {
-            val response = app.get(catalogUrl, headers = commonHeaders, timeout = 12).text
+            val response = app.get(catalogUrl, headers = commonHeaders, timeout = 12, cacheTime = 0).text
             val json = JSONObject(response)
             val metas = json.optJSONArray("metas") ?: JSONArray()
 
+            val allValid = mutableListOf<JSONObject>()
+            for (i in 0 until metas.length()) {
+                val meta = metas.optJSONObject(i) ?: continue
+                val imdbId = meta.optString("id", "").ifBlank { meta.optString("imdb_id", "") }.trim()
+                val name = meta.optString("name", "").trim()
+                val poster = meta.optString("poster", "").trim()
+                if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
+                allValid.add(meta)
+            }
+
+            // Daily deterministic rotation of the platform's ~99 top & new titles
+            val rotated = allValid.shuffled(dailyRandom(request.data))
+
             val pageSize = 25
             val startIndex = if (page <= 1) 0 else (page - 1) * pageSize
-            val endIndex = minOf(startIndex + pageSize, metas.length())
+            val endIndex = minOf(startIndex + pageSize, rotated.size)
 
-            if (startIndex < metas.length()) {
+            if (startIndex < rotated.size) {
                 for (i in startIndex until endIndex) {
-                    val meta = metas.optJSONObject(i) ?: continue
+                    val meta = rotated[i]
                     val imdbId = meta.optString("id", "").ifBlank { meta.optString("imdb_id", "") }.trim()
+                    if (!claimHomeItem(imdbId, request.data)) continue
+
                     val name = meta.optString("name", "").trim()
                     val poster = meta.optString("poster", "").trim()
                     val yearStr = (meta.optString("releaseInfo", "").ifBlank { meta.optString("year", "") }).trim()
                     val year = yearStr.take(4).toIntOrNull()
                     val imdbRating = meta.optString("imdbRating", "").trim()
 
-                    if (name.isEmpty() || imdbId.isEmpty() || !claimHomeItem(imdbId, request.data)) continue
-
                     val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
-                    val displayName = if (imdbRating.isNotBlank()) "$name ⭐$imdbRating" else name
+                    val displayName = if (imdbRating.isNotBlank() && imdbRating != "None") "$name \u2b50$imdbRating" else name
 
                     if (type == "series") {
                         items.add(
@@ -285,7 +321,7 @@ class BGFLIXProvider : MainAPI() {
 
             return newHomePageResponse(
                 HomePageList(request.name, items),
-                hasNext = endIndex < metas.length()
+                hasNext = endIndex < rotated.size
             )
         } catch (e: Exception) {
             return newHomePageResponse(
@@ -350,73 +386,101 @@ class BGFLIXProvider : MainAPI() {
         val type = parts.getOrElse(0) { "movie" }
         val category = parts.getOrElse(1) { "top" }
 
-        val items = mutableListOf<SearchResponse>()
-        var totalFetched = 0
-        val maxBatches = if (page <= 1) 2 else 1
-
-        for (batch in 0 until maxBatches) {
-            val skip = ((if (page <= 1) 0 else page - 1) + batch) * 50
-            val catalogUrl = if (category == "top") {
-                if (skip > 0) {
-                    "$mainUrl/catalog/$type/top/skip=$skip.json"
-                } else {
-                    "$mainUrl/catalog/$type/top.json"
-                }
+        fun buildCatalogUrl(skip: Int): String {
+            return if (category == "top") {
+                if (skip > 0) "$mainUrl/catalog/$type/top/skip=$skip.json"
+                else "$mainUrl/catalog/$type/top.json"
             } else {
-                if (skip > 0) {
-                    "$mainUrl/catalog/$type/top/genre=$category&skip=$skip.json"
-                } else {
-                    "$mainUrl/catalog/$type/top/genre=$category.json"
-                }
+                if (skip > 0) "$mainUrl/catalog/$type/top/genre=$category&skip=$skip.json"
+                else "$mainUrl/catalog/$type/top/genre=$category.json"
             }
+        }
 
-            try {
-                val response = app.get(catalogUrl, headers = commonHeaders).text
-                val json = JSONObject(response)
-                val metas = json.optJSONArray("metas") ?: JSONArray()
-                totalFetched += metas.length()
+        val urlsToFetch = if (page <= 1) {
+            val base = mutableListOf(buildCatalogUrl(0), buildCatalogUrl(50))
+            // Blend latest released 2026 & 2025 movies into Top Movies so brand-new releases appear immediately
+            if (type == "movie" && category == "top") {
+                base.add("$mainUrl/catalog/movie/year/genre=2026.json")
+                base.add("$mainUrl/catalog/movie/year/genre=2025.json")
+            }
+            base
+        } else {
+            listOf(buildCatalogUrl(page * 50))
+        }
 
+        val rawPool = mutableListOf<JSONObject>()
+        val seenInPool = HashSet<String>()
+
+        coroutineScope {
+            val batches = urlsToFetch.map { url ->
+                async {
+                    try {
+                        val resp = app.get(url, headers = commonHeaders, timeout = 10, cacheTime = 0).text
+                        JSONObject(resp).optJSONArray("metas") ?: JSONArray()
+                    } catch (_: Exception) {
+                        JSONArray()
+                    }
+                }
+            }.awaitAll()
+
+            for (metas in batches) {
                 for (i in 0 until metas.length()) {
                     val meta = metas.optJSONObject(i) ?: continue
                     val imdbId = meta.optString("id", "").trim()
                     val name = meta.optString("name", "").trim()
                     val poster = meta.optString("poster", "").trim()
-                    val yearStr = meta.optString("releaseInfo", "").trim()
-                    val year = yearStr.take(4).toIntOrNull()
                     val imdbRating = meta.optString("imdbRating", "").trim()
 
                     if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
-                    if (!claimHomeItem(imdbId, request.data)) continue
-
-                    val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
-                    val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
-
-                    if (type == "series") {
-                        items.add(
-                            newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
-                                this.posterUrl = poster
-                                this.year = year
-                                this.quality = SearchQuality.HD
-                            }
-                        )
-                    } else {
-                        items.add(
-                            newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                                this.posterUrl = poster
-                                this.year = year
-                                this.quality = SearchQuality.HD
-                            }
-                        )
+                    // Skip unreleased/unrated future placeholders that have no streams and freeze the top row
+                    if (imdbRating.isEmpty() || imdbRating == "None" || imdbRating == "0") continue
+                    if (seenInPool.add(imdbId)) {
+                        rawPool.add(meta)
                     }
                 }
-            } catch (e: Exception) { }
+            }
+        }
 
-            if (items.size >= 20) break
+        val orderedPool = if (page <= 1) rawPool.shuffled(dailyRandom(request.data)) else rawPool
+        val items = mutableListOf<SearchResponse>()
+
+        for (meta in orderedPool) {
+            val imdbId = meta.optString("id", "").trim()
+            if (!claimHomeItem(imdbId, request.data)) continue
+
+            val name = meta.optString("name", "").trim()
+            val poster = meta.optString("poster", "").trim()
+            val yearStr = (meta.optString("releaseInfo", "").ifBlank { meta.optString("year", "") }).trim()
+            val year = yearStr.take(4).toIntOrNull()
+            val imdbRating = meta.optString("imdbRating", "").trim()
+
+            val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
+            val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
+
+            if (type == "series") {
+                items.add(
+                    newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            } else {
+                items.add(
+                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            }
+
+            if (page <= 1 && items.size >= 30) break
         }
 
         return newHomePageResponse(
             HomePageList(request.name, items),
-            hasNext = totalFetched >= 40
+            hasNext = rawPool.size >= 30
         )
     }
 
