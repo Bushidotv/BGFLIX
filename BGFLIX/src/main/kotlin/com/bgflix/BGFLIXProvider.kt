@@ -31,6 +31,7 @@ class BGFLIXProvider : MainAPI() {
         "live_movies" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0424\u0438\u043b\u043c\u0438 & \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
         "live_kids" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0414\u0435\u0442\u0441\u043a\u0438 \u043a\u0430\u043d\u0430\u043b\u0438",
         "live_music" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u041c\u0443\u0437\u0438\u043a\u0430",
+        "live_docs" to "\u041d\u0430 \u0436\u0438\u0432\u043e: \u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u043b\u043d\u0438",
         "stream_nfx_movie" to "\ud83d\udd34 Netflix: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
         "stream_nfx_series" to "\ud83d\udd34 Netflix: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
         "stream_amp_movie" to "\ud83d\udd35 Prime Video: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
@@ -40,6 +41,9 @@ class BGFLIXProvider : MainAPI() {
         "stream_hbm_movie" to "\ud83d\udfe3 HBO Max: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0424\u0438\u043b\u043c\u0438",
         "stream_hbm_series" to "\ud83d\udfe3 HBO Max: \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 & \u041d\u043e\u0432\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438",
         "stream_atp_series" to "\ud83c\udf4f Apple TV+: \u0418\u0437\u0431\u0440\u0430\u043d\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438 & \u0424\u0438\u043b\u043c\u0438",
+        "curated_docs" to "\ud83c\udf0d \u0418\u0437\u0431\u0440\u0430\u043d\u0438 \u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u043b\u043d\u0438 (\u0422\u041e\u041f IMDb)",
+        "cinemeta_movie_Documentary" to "\u0422\u043e\u043f \u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u043b\u043d\u0438 \u0424\u0438\u043b\u043c\u0438 (HD)",
+        "cinemeta_series_Documentary" to "\u0422\u043e\u043f \u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430\u043b\u043d\u0438 \u0421\u0435\u0440\u0438\u0430\u043b\u0438 (HD)",
         "cinemeta_movie_top" to "\u0422\u043e\u043f \u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u0438 \u0424\u0438\u043b\u043c\u0438 (HD)",
         "cinemeta_movie_Action" to "\u0422\u043e\u043f \u0410\u043a\u0448\u044a\u043d (HD)",
         "cinemeta_movie_Comedy" to "\u0422\u043e\u043f \u041a\u043e\u043c\u0435\u0434\u0438\u044f (HD)",
@@ -71,6 +75,11 @@ class BGFLIXProvider : MainAPI() {
     private val musicChannelKeywords = listOf(
         "balkanika", "bg music", "city tv", "code fashion", "dstv", "fen tv",
         "folklor", "music", "planeta", "rodina", "the voice", "tiankov"
+    )
+
+    private val docChannelKeywords = listOf(
+        "nat geo", "discovery", "viasat", "history", "animal", "science",
+        "travel", "docu", "id xtra", "tlc", "24 kitchen", "food network"
     )
 
     /**
@@ -160,11 +169,63 @@ class BGFLIXProvider : MainAPI() {
             return getLiveChannelsPage(request)
         } else if (request.data.startsWith("stream_")) {
             return getStreamingPlatformPage(page, request)
+        } else if (request.data == "curated_docs") {
+            return getCuratedDocumentariesPage(request)
         } else if (request.data.startsWith("cinemeta_")) {
             return getCinemetaPage(page, request)
         }
 
         return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
+    }
+
+    private fun getCuratedDocumentariesPage(request: MainPageRequest): HomePageResponse {
+        data class DocItem(val type: String, val imdbId: String, val name: String, val year: Int, val rating: String)
+        val curated = listOf(
+            DocItem("series", "tt5491994", "Planet Earth II", 2016, "9.4"),
+            DocItem("series", "tt0795176", "Planet Earth", 2006, "9.4"),
+            DocItem("series", "tt6769208", "Blue Planet II", 2017, "9.3"),
+            DocItem("series", "tt9253866", "Our Planet", 2019, "9.2"),
+            DocItem("series", "tt2395695", "Cosmos: A Spacetime Odyssey", 2014, "9.2"),
+            DocItem("series", "tt1533395", "Life", 2009, "9.1"),
+            DocItem("series", "tt2092588", "Frozen Planet", 2011, "9.0"),
+            DocItem("series", "tt8420184", "The Last Dance", 2020, "9.0"),
+            DocItem("series", "tt10541088", "Clarkson's Farm", 2021, "9.0"),
+            DocItem("series", "tt1806234", "Human Planet", 2011, "9.0"),
+            DocItem("series", "tt8289930", "Formula 1: Drive to Survive", 2019, "8.5"),
+            DocItem("series", "tt5189670", "Making a Murderer", 2015, "8.5"),
+            DocItem("movie",  "tt1424432", "Senna", 2011, "8.4"),
+            DocItem("series", "tt10324164", "Prehistoric Planet", 2022, "8.4"),
+            DocItem("movie",  "tt9098872", "The Rescue", 2021, "8.3"),
+            DocItem("movie",  "tt1645089", "Inside Job", 2010, "8.2"),
+            DocItem("series", "tt14524712", "Beckham", 2023, "8.1"),
+            DocItem("movie",  "tt7775622", "Free Solo", 2018, "8.1"),
+            DocItem("movie",  "tt12888462", "My Octopus Teacher", 2020, "8.1"),
+            DocItem("movie",  "tt8760684", "Apollo 11", 2019, "8.1"),
+            DocItem("series", "tt7768848", "Wild Wild Country", 2018, "8.0"),
+            DocItem("series", "tt11318602", "Don't F**k with Cats", 2019, "8.0"),
+            DocItem("movie",  "tt1772925", "Jiro Dreams of Sushi", 2012, "7.8"),
+            DocItem("movie",  "tt11464826", "The Social Dilemma", 2020, "7.6"),
+            DocItem("movie",  "tt14992922", "The Tinder Swindler", 2022, "7.1")
+        )
+        val items = curated.map { d ->
+            val detailUrl = "$mainUrl/meta/${d.type}/${d.imdbId}.json"
+            val poster = "https://images.metahub.space/poster/medium/${d.imdbId}/img"
+            val displayName = "${d.name} \u2b50${d.rating}"
+            if (d.type == "series") {
+                newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
+                    this.posterUrl = poster
+                    this.year = d.year
+                    this.quality = SearchQuality.HD
+                }
+            } else {
+                newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                    this.posterUrl = poster
+                    this.year = d.year
+                    this.quality = SearchQuality.HD
+                }
+            }
+        }
+        return newHomePageResponse(HomePageList(request.name, items), hasNext = false)
     }
 
     private suspend fun getStreamingPlatformPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -251,12 +312,14 @@ class BGFLIXProvider : MainAPI() {
                 val isMovie = lowerTitle.contains("kino") || lowerTitle.contains("cinema") || lowerTitle.contains("star") || lowerTitle.contains("drama") || lowerTitle.contains("axn") || lowerTitle.contains("action")
                 val isKids = lowerTitle.contains("kid") || lowerTitle.contains("cartoon") || lowerTitle.contains("disney") || lowerTitle.contains("nick")
                 val isMusic = musicChannelKeywords.any { lowerTitle.contains(it) }
+                val isDoc = docChannelKeywords.any { lowerTitle.contains(it) }
 
                 val matchesCategory = when (request.data) {
                     "live_sports" -> isSport
                     "live_movies" -> isMovie
                     "live_kids"   -> isKids
                     "live_music"  -> isMusic
+                    "live_docs"   -> isDoc
                     else          -> true
                 }
 
