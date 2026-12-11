@@ -60,7 +60,11 @@ class BGFLIXProvider : MainAPI() {
     private val defaultPoster = "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png"
     private data class DocItem(val type: String, val imdbId: String, val name: String, val year: Int, val rating: String)
     private val curatedDocsList = listOf(
+        DocItem("series", "tt5491994", "Planet Earth II", 2016, "9.4"),
+        DocItem("series", "tt6769208", "Blue Planet II", 2017, "9.3"),
         DocItem("series", "tt9253866", "Our Planet", 2019, "9.2"),
+        DocItem("series", "tt2395695", "Cosmos: A Spacetime Odyssey", 2014, "9.2"),
+        DocItem("series", "tt0071075", "The World at War", 1973, "9.2"),
         DocItem("series", "tt9805674", "Planet Earth III", 2023, "9.1"),
         DocItem("series", "tt8420184", "The Last Dance", 2020, "9.0"),
         DocItem("series", "tt10541088", "Clarkson's Farm", 2021, "9.0"),
@@ -71,8 +75,6 @@ class BGFLIXProvider : MainAPI() {
         DocItem("movie", "tt0103767", "Baraka", 1993, "8.5"),
         DocItem("series", "tt10802170", "The Rehearsal", 2022, "8.5"),
         DocItem("movie", "tt9617456", "For Sama", 2019, "8.5"),
-        DocItem("series", "tt5189670", "Making a Murderer", 2015, "8.5"),
-        DocItem("series", "tt8289930", "Formula 1: Drive to Survive", 2019, "8.5"),
         DocItem("movie", "tt1424432", "Senna", 2011, "8.4"),
         DocItem("series", "tt10324164", "Prehistoric Planet", 2022, "8.4"),
         DocItem("movie", "tt0770802", "Samsara", 2012, "8.4"),
@@ -95,14 +97,12 @@ class BGFLIXProvider : MainAPI() {
         DocItem("movie", "tt2545118", "Blackfish", 2013, "8.1"),
         DocItem("movie", "tt8760684", "Apollo 11", 2019, "8.1"),
         DocItem("movie", "tt14152756", "Seaspiracy", 2021, "8.1"),
-        DocItem("movie", "tt7286916", "The Dawn Wall", 2017, "8.1"),
         DocItem("series", "tt14524712", "Beckham", 2023, "8.1"),
         DocItem("movie", "tt4044364", "Citizenfour", 2014, "8.0"),
         DocItem("movie", "tt1185616", "Waltz with Bashir", 2008, "8.0"),
         DocItem("series", "tt11714334", "Limitless", 2022, "8.0"),
         DocItem("movie", "tt0923752", "The King of Kong: A Fistful of Quarters", 2008, "8.0"),
         DocItem("movie", "tt0109508", "Crumb", 1995, "8.0"),
-        DocItem("series", "tt11318602", "Don't F**k with Cats: Hunting an Internet Killer", 2019, "8.0"),
         DocItem("movie", "tt0310793", "Bowling for Columbine", 2002, "7.9"),
         DocItem("movie", "tt1587707", "Exit Through the Gift Shop", 2010, "7.9"),
         DocItem("movie", "tt45368240", "You Can See Everything", 2026, "7.9"),
@@ -110,7 +110,6 @@ class BGFLIXProvider : MainAPI() {
         DocItem("movie", "tt6333060", "Icarus", 2017, "7.9"),
         DocItem("movie", "tt5804038", "I Am Not Your Negro", 2017, "7.9"),
         DocItem("movie", "tt8430054", "Flee", 2021, "7.9"),
-        DocItem("movie", "tt0118147", "When We Were Kings", 1997, "7.9"),
         DocItem("movie", "tt0379557", "Touching the Void", 2004, "7.9"),
         DocItem("movie", "tt2870648", "Amy", 2015, "7.8"),
         DocItem("movie", "tt0427312", "Grizzly Man", 2005, "7.8"),
@@ -120,18 +119,12 @@ class BGFLIXProvider : MainAPI() {
         DocItem("movie", "tt1155592", "Man on Wire", 2008, "7.7"),
         DocItem("movie", "tt1093824", "Encounters at the End of the World", 2007, "7.7"),
         DocItem("movie", "tt14079374", "14 Peaks: Nothing Is Impossible", 2021, "7.7"),
-        DocItem("movie", "tt21819228", "Stutz", 2022, "7.7"),
         DocItem("movie", "tt11464826", "The Social Dilemma", 2020, "7.6"),
-        DocItem("movie", "tt7664504", "Three Identical Strangers", 2018, "7.6"),
         DocItem("movie", "tt7689964", "RBG", 2018, "7.6"),
-        DocItem("movie", "tt16227014", "Fire of Love", 2022, "7.6"),
         DocItem("movie", "tt0342172", "Capturing the Friedmans", 2003, "7.6"),
         DocItem("movie", "tt0361596", "Fahrenheit 9/11", 2004, "7.5"),
         DocItem("movie", "tt0098213", "Roger & Me", 1989, "7.5"),
         DocItem("movie", "tt0428803", "March of the Penguins", 2005, "7.5"),
-        DocItem("movie", "tt11394298", "The Mole Agent", 2020, "7.5"),
-        DocItem("movie", "tt8258074", "Fantastic Fungi", 2019, "7.5"),
-        DocItem("movie", "tt0497116", "An Inconvenient Truth", 2006, "7.4"),
         DocItem("movie", "tt9351980", "American Factory", 2019, "7.4"),
         DocItem("movie", "tt0486358", "Jesus Camp", 2006, "7.4"),
         DocItem("movie", "tt1559549", "Restrepo", 2010, "7.4"),
@@ -143,7 +136,6 @@ class BGFLIXProvider : MainAPI() {
         DocItem("movie", "tt0390521", "Super Size Me", 2004, "7.2"),
         DocItem("movie", "tt5541848", "What the Health", 2017, "7.2"),
         DocItem("movie", "tt1584016", "Catfish", 2010, "7.1"),
-        DocItem("movie", "tt3263520", "Ivory Tower", 2014, "7.0"),
         DocItem("movie", "tt39150120", "The AI Doc: Or How I Became an Apocaloptimist", 2026, "6.8")
     )
 
@@ -1348,6 +1340,152 @@ class BGFLIXProvider : MainAPI() {
         return results.any { it }
     }
 
+    @Volatile private var hexaCapToken: String = ""
+    @Volatile private var hexaCapUses: Int = 99
+
+    private suspend fun getHexaCapToken(ua: String, forceRefresh: Boolean = false): String {
+        if (!forceRefresh && hexaCapToken.isNotBlank() && hexaCapUses < 15) {
+            hexaCapUses++
+            return hexaCapToken
+        }
+        val chHeaders = mapOf(
+            "Accept-Language" to "en-US,en;q=0.9",
+            "Origin" to "https://hexa.su",
+            "Referer" to "https://hexa.su/",
+            "User-Agent" to ua,
+            "Content-Type" to "application/json"
+        )
+        val jsonMedia = "application/json; charset=utf-8".toMediaTypeOrNull()
+        val chText = app.post(
+            "https://cap.hexa.su/15d2cf0395/challenge",
+            requestBody = "{}".toRequestBody(jsonMedia),
+            headers = chHeaders,
+            timeout = 10
+        ).text
+        val encPayload = JSONObject().apply {
+            put("challenge_data", JSONObject(chText))
+        }.toString().toRequestBody(jsonMedia)
+        val encRes = JSONObject(
+            app.post(
+                "https://enc-dec.app/api/enc-hexa",
+                requestBody = encPayload,
+                headers = mapOf("Content-Type" to "application/json", "User-Agent" to ua),
+                timeout = 10
+            ).text
+        )
+        if (encRes.optInt("status", 0) != 200) return ""
+        val redeemBody = encRes.getJSONObject("result").toString().toRequestBody(jsonMedia)
+        val redeemJson = JSONObject(
+            app.post(
+                "https://cap.hexa.su/15d2cf0395/redeem",
+                requestBody = redeemBody,
+                headers = chHeaders,
+                timeout = 10
+            ).text
+        )
+        val tok = redeemJson.optString("token", "").trim()
+        if (tok.isNotBlank()) {
+            hexaCapToken = tok
+            hexaCapUses = 1
+        }
+        return tok
+    }
+
+    private suspend fun loadHexaLinks(
+        type: String,
+        tmdbId: Int,
+        season: Int?,
+        episode: Int?,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        if (tmdbId <= 0) return false
+        val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+        val jsonMedia = "application/json; charset=utf-8".toMediaTypeOrNull()
+        val streamHeaders = mapOf(
+            "User-Agent" to ua,
+            "Referer" to "https://hexa.su/",
+            "Origin" to "https://hexa.su"
+        )
+        val apiPath = if (type == "series" && season != null && episode != null) {
+            "tv/$tmdbId/season/$season/episode/$episode/images"
+        } else {
+            "movie/$tmdbId/images"
+        }
+
+        for (attempt in 0..1) {
+            try {
+                val capTok = getHexaCapToken(ua, forceRefresh = attempt > 0)
+                if (capTok.isBlank()) continue
+
+                val apiKey = buildString(64) {
+                    repeat(32) { append("%02x".format(Random.nextInt(256))) }
+                }
+                val reqHeaders = mapOf(
+                    "User-Agent" to ua,
+                    "Referer" to "https://hexa.su/",
+                    "Accept" to "text/plain",
+                    "X-Fingerprint-Lite" to "e9136c41504646444",
+                    "X-Cap-Token" to capTok,
+                    "X-Api-Key" to apiKey
+                )
+                val encResp = app.get("https://theemoviedb.hexa.su/api/tmdb/$apiPath", headers = reqHeaders, timeout = 10)
+                if (encResp.code !in 200..299 || encResp.text.isBlank()) {
+                    hexaCapUses = 99
+                    continue
+                }
+
+                val decBody = JSONObject().apply {
+                    put("text", encResp.text)
+                    put("key", apiKey)
+                }.toString().toRequestBody(jsonMedia)
+                val decJson = JSONObject(
+                    app.post(
+                        "https://enc-dec.app/api/dec-hexa",
+                        requestBody = decBody,
+                        headers = mapOf("Content-Type" to "application/json", "User-Agent" to ua),
+                        timeout = 10
+                    ).text
+                )
+                if (decJson.optInt("status", 0) != 200) continue
+                val sources = decJson.optJSONObject("result")?.optJSONArray("sources") ?: continue
+
+                val srvList = mutableListOf<Pair<String, String>>()
+                for (i in 0 until sources.length()) {
+                    val sObj = sources.optJSONObject(i) ?: continue
+                    val sName = sObj.optString("server", "HD-${i + 1}").replaceFirstChar { it.uppercase() }
+                    val sUrl = sObj.optString("url", "").trim()
+                    if (sUrl.startsWith("http")) {
+                        srvList.add(sName to sUrl)
+                    }
+                }
+                if (srvList.isEmpty()) return false
+
+                // Pre-verify HTTP 200 + #EXTM3U in parallel so ONLY genuinely live HLS streams reach ExoPlayer!
+                val verified = coroutineScope {
+                    srvList.map { (srvName, sUrl) ->
+                        async {
+                            try {
+                                val probe = app.get(sUrl, headers = streamHeaders, timeout = 7)
+                                if (probe.code == 200 && probe.text.contains("#EXTM3U")) {
+                                    emitHlsVariants("Hexa $srvName", sUrl, "https://hexa.su/", streamHeaders, callback)
+                                } else {
+                                    false
+                                }
+                            } catch (_: Exception) {
+                                false
+                            }
+                        }
+                    }.awaitAll()
+                }
+                if (verified.any { it }) return true
+                return false
+            } catch (_: Exception) {
+                hexaCapUses = 99
+            }
+        }
+        return false
+    }
+
     private suspend fun loadVidLinkBackup(
         type: String,
         tmdbId: Int,
@@ -1383,31 +1521,49 @@ class BGFLIXProvider : MainAPI() {
             val stType = st.optString("type", "")
             val playlist = st.optString("playlist", "")
 
-            val customHeaders = mutableMapOf<String, String>().apply { putAll(vlHeaders) }
-            st.optJSONObject("headers")?.let { hObj ->
-                hObj.keys().forEach { k ->
-                    val v = hObj.optString(k, "")
-                    if (v.isNotBlank()) customHeaders[k] = v
+            fun mergeHeadersCaseInsensitive(base: Map<String, String>, extra: JSONObject?): MutableMap<String, String> {
+                val out = mutableMapOf<String, String>()
+                base.forEach { (k, v) -> out[k] = v }
+                extra?.keys()?.forEach { k ->
+                    val v = extra.optString(k, "")
+                    if (v.isNotBlank()) {
+                        val canonical = when (k.lowercase()) {
+                            "referer" -> "Referer"
+                            "origin" -> "Origin"
+                            "user-agent" -> "User-Agent"
+                            else -> k
+                        }
+                        out.keys.toList().filter { it.equals(canonical, ignoreCase = true) }.forEach { out.remove(it) }
+                        out[canonical] = v
+                    }
                 }
+                return out
             }
 
             var anyFound = false
             if (stType == "hls" && playlist.isNotBlank()) {
-                if (emitHlsVariants("Backup HD", playlist, customHeaders["Referer"] ?: "https://vidlink.pro/", customHeaders, callback)) {
-                    anyFound = true
+                val h = mergeHeadersCaseInsensitive(vlHeaders, st.optJSONObject("headers"))
+                val probe = try { app.get(playlist, headers = h, timeout = 7) } catch (_: Exception) { null }
+                if (probe != null && probe.code == 200 && probe.text.contains("#EXTM3U")) {
+                    if (emitHlsVariants("Backup HD", playlist, h["Referer"] ?: "https://vidlink.pro/", h, callback)) {
+                        anyFound = true
+                    }
                 }
             } else if (stType == "file") {
                 val quals = st.optJSONObject("qualities")
                 quals?.keys()?.forEach { qKey ->
-                    val qObj = quals.optJSONObject(qKey)
-                    val fUrl = qObj?.optString("url", "") ?: ""
+                    val qObj = quals.optJSONObject(qKey) ?: return@forEach
+                    val fUrl = qObj.optString("url", "")
+                    val reqProxy = qObj.optBoolean("requiresProxy", false)
+                    val qExtra = qObj.optJSONObject("headers")
+                    // Skip proxy-locked vault links that lack explicit CDN referer headers (prevents 428/429 playback error)
+                    if (reqProxy && (qExtra == null || qExtra.length() == 0)) return@forEach
                     if (fUrl.startsWith("http")) {
-                        val qHeaders = mutableMapOf<String, String>().apply { putAll(customHeaders) }
-                        qObj?.optJSONObject("headers")?.let { hObj ->
-                            hObj.keys().forEach { k ->
-                                val v = hObj.optString(k, "")
-                                if (v.isNotBlank()) qHeaders[k] = v
-                            }
+                        val baseMap = mapOf("User-Agent" to ua)
+                        val step1 = mergeHeadersCaseInsensitive(baseMap, st.optJSONObject("headers"))
+                        val qHeaders = mergeHeadersCaseInsensitive(step1, qExtra)
+                        if (!qHeaders.containsKey("Referer") && !reqProxy) {
+                            qHeaders["Referer"] = "https://vidlink.pro/"
                         }
                         val qVal = when (qKey.lowercase()) {
                             "4k", "2160" -> Qualities.P2160.value
@@ -1424,7 +1580,7 @@ class BGFLIXProvider : MainAPI() {
                                 url = fUrl,
                                 type = if (fUrl.contains(".m3u8")) ExtractorLinkType.M3U8 else INFER_TYPE
                             ) {
-                                this.referer = qHeaders["Referer"] ?: "https://vidlink.pro/"
+                                this.referer = qHeaders["Referer"] ?: ""
                                 this.headers = qHeaders
                                 this.quality = qVal
                             }
@@ -1469,7 +1625,7 @@ class BGFLIXProvider : MainAPI() {
         var title = (if (type == "series") parts.getOrNull(5) else parts.getOrNull(3)) ?: ""
         var year = (if (type == "series") parts.getOrNull(6) else parts.getOrNull(4))?.toIntOrNull()?.takeIf { it > 0 }
 
-        // Resolve canonical English title, tmdbId, and year from Cinemeta if missing (e.g. Filmifen)
+        // Resolve canonical English title, tmdbId, and year from Cinemeta if missing
         if (tmdbId <= 0 || title.isBlank() || year == null) {
             try {
                 val metaResp = app.get("$mainUrl/meta/$type/$imdbId.json", headers = commonHeaders, timeout = 5).text
@@ -1483,7 +1639,7 @@ class BGFLIXProvider : MainAPI() {
             } catch (_: Exception) { }
         }
 
-        // Run synced Bulgarian subtitles + 4K/1080p English Cinejoy servers concurrently
+        // Run synced Bulgarian subtitles + tiered HD stream providers (Cinejoy -> Hexa HLS -> VidLink)
         coroutineScope {
             val subJob = async {
                 try {
@@ -1500,7 +1656,9 @@ class BGFLIXProvider : MainAPI() {
             if (cjJob.await()) {
                 foundAny = true
             } else if (tmdbId > 0) {
-                if (loadVidLinkBackup(type, tmdbId, season, episode, subtitleCallback, callback)) {
+                if (loadHexaLinks(type, tmdbId, season, episode, callback)) {
+                    foundAny = true
+                } else if (loadVidLinkBackup(type, tmdbId, season, episode, subtitleCallback, callback)) {
                     foundAny = true
                 }
             }
