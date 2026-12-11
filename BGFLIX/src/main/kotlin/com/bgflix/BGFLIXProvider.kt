@@ -10,6 +10,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import android.util.Base64
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -56,6 +57,13 @@ class BGFLIXProvider : MainAPI() {
     )
 
     private val defaultPoster = "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png"
+    // Cross-category deduplication: each IMDb ID belongs to only ONE home category row
+    private val seenHomeOwners = ConcurrentHashMap<String, String>()
+    private fun claimHomeItem(imdbId: String, categoryKey: String): Boolean {
+        if (imdbId.isBlank()) return false
+        val owner = seenHomeOwners.putIfAbsent(imdbId, categoryKey)
+        return owner == null || owner == categoryKey
+    }
     private val rawLogoBase = "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/logos_hd"
     private val streamingAddonBase = "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club"
 
@@ -201,7 +209,8 @@ class BGFLIXProvider : MainAPI() {
             DocItem("movie",  "tt0361596",  "Fahrenheit 9/11", 2004, "7.5"),
             DocItem("movie",  "tt0390521",  "Super Size Me", 2004, "7.2")
         )
-        val items = curated.map { d ->
+        val items = curated.mapNotNull { d ->
+            if (!claimHomeItem(d.imdbId, request.data)) return@mapNotNull null
             val detailUrl = "$mainUrl/meta/${d.type}/${d.imdbId}.json"
             val poster = "https://images.metahub.space/poster/medium/${d.imdbId}/img"
             val displayName = "${d.name} \u2b50${d.rating}"
@@ -249,7 +258,7 @@ class BGFLIXProvider : MainAPI() {
                     val year = yearStr.take(4).toIntOrNull()
                     val imdbRating = meta.optString("imdbRating", "").trim()
 
-                    if (name.isEmpty() || imdbId.isEmpty()) continue
+                    if (name.isEmpty() || imdbId.isEmpty() || !claimHomeItem(imdbId, request.data)) continue
 
                     val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
                     val displayName = if (imdbRating.isNotBlank()) "$name ⭐$imdbRating" else name
@@ -341,64 +350,73 @@ class BGFLIXProvider : MainAPI() {
         val type = parts.getOrElse(0) { "movie" }
         val category = parts.getOrElse(1) { "top" }
 
-        val skip = if (page <= 1) 0 else (page - 1) * 50
-        val catalogUrl = if (category == "top") {
-            if (skip > 0) {
-                "$mainUrl/catalog/$type/top/skip=$skip.json"
-            } else {
-                "$mainUrl/catalog/$type/top.json"
-            }
-        } else {
-            if (skip > 0) {
-                "$mainUrl/catalog/$type/top/genre=$category&skip=$skip.json"
-            } else {
-                "$mainUrl/catalog/$type/top/genre=$category.json"
-            }
-        }
-
         val items = mutableListOf<SearchResponse>()
-        try {
-            val response = app.get(catalogUrl, headers = commonHeaders).text
-            val json = JSONObject(response)
-            val metas = json.optJSONArray("metas") ?: JSONArray()
+        var totalFetched = 0
+        val maxBatches = if (page <= 1) 2 else 1
 
-            for (i in 0 until metas.length()) {
-                val meta = metas.optJSONObject(i) ?: continue
-                val imdbId = meta.optString("id", "").trim()
-                val name = meta.optString("name", "").trim()
-                val poster = meta.optString("poster", "").trim()
-                val yearStr = meta.optString("releaseInfo", "").trim()
-                val year = yearStr.take(4).toIntOrNull()
-                val imdbRating = meta.optString("imdbRating", "").trim()
-
-                if (name.isEmpty() || imdbId.isEmpty()) continue
-
-                val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
-                val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
-
-                if (type == "series") {
-                    items.add(
-                        newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
-                            this.posterUrl = poster
-                            this.year = year
-                            this.quality = SearchQuality.HD
-                        }
-                    )
+        for (batch in 0 until maxBatches) {
+            val skip = ((if (page <= 1) 0 else page - 1) + batch) * 50
+            val catalogUrl = if (category == "top") {
+                if (skip > 0) {
+                    "$mainUrl/catalog/$type/top/skip=$skip.json"
                 } else {
-                    items.add(
-                        newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                            this.posterUrl = poster
-                            this.year = year
-                            this.quality = SearchQuality.HD
-                        }
-                    )
+                    "$mainUrl/catalog/$type/top.json"
+                }
+            } else {
+                if (skip > 0) {
+                    "$mainUrl/catalog/$type/top/genre=$category&skip=$skip.json"
+                } else {
+                    "$mainUrl/catalog/$type/top/genre=$category.json"
                 }
             }
-        } catch (e: Exception) { }
+
+            try {
+                val response = app.get(catalogUrl, headers = commonHeaders).text
+                val json = JSONObject(response)
+                val metas = json.optJSONArray("metas") ?: JSONArray()
+                totalFetched += metas.length()
+
+                for (i in 0 until metas.length()) {
+                    val meta = metas.optJSONObject(i) ?: continue
+                    val imdbId = meta.optString("id", "").trim()
+                    val name = meta.optString("name", "").trim()
+                    val poster = meta.optString("poster", "").trim()
+                    val yearStr = meta.optString("releaseInfo", "").trim()
+                    val year = yearStr.take(4).toIntOrNull()
+                    val imdbRating = meta.optString("imdbRating", "").trim()
+
+                    if (name.isEmpty() || imdbId.isEmpty() || poster.isEmpty()) continue
+                    if (!claimHomeItem(imdbId, request.data)) continue
+
+                    val detailUrl = "$mainUrl/meta/$type/$imdbId.json"
+                    val displayName = if (imdbRating.isNotBlank()) "$name \u2b50$imdbRating" else name
+
+                    if (type == "series") {
+                        items.add(
+                            newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
+                                this.posterUrl = poster
+                                this.year = year
+                                this.quality = SearchQuality.HD
+                            }
+                        )
+                    } else {
+                        items.add(
+                            newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                                this.posterUrl = poster
+                                this.year = year
+                                this.quality = SearchQuality.HD
+                            }
+                        )
+                    }
+                }
+            } catch (e: Exception) { }
+
+            if (items.size >= 20) break
+        }
 
         return newHomePageResponse(
             HomePageList(request.name, items),
-            hasNext = items.size >= 40
+            hasNext = totalFetched >= 40
         )
     }
 
