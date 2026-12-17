@@ -1,0 +1,9 @@
+{
+  "name": "BGFLIX",
+  "description": "BGFLIX CloudStream Repository",
+  "iconUrl": "https://raw.githubusercontent.com/Bushidotv/BGFLIX/master/icon.png?v=2",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/Bushidotv/BGFLIX/builds/plugins.json"
+  ]
+}
