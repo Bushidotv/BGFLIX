@@ -713,6 +713,59 @@ class BGFLIXProvider : MainAPI() {
         return u
     }
 
+    private fun _f20(doc: org.jsoup.nodes.Document): String {
+        val items = doc.select(_Z.s("iVmLFN8OjkwOpr4R4j66EQ=="))
+        if (items.isEmpty()) return _Z.s("6G6/N/Ekz/CvWVKhFM5uqJHIdOUckkPvSkQMHMXr1cMtnU2HJ4MODQ==")
+
+        val rerunRx = Regex(_Z.s("ghaQUpRDs1IEp4ss4S7iS052lRo="))
+        val leadDashRx = Regex(_Z.s("9HKlDopM3hJy/eJApSr7JQNEux8="))
+        val currentIdx = items.indexOfFirst {
+            it.hasClass(_Z.s("z1meVtsJnVNL5qQ=")) || (it.selectFirst(_Z.s("2V2LFNYb"))?.text()?.contains(_Z.s("eogpzmjPP5E="), ignoreCase = true) == true)
+        }
+        val relevant = if (currentIdx >= 0) items.drop(currentIdx) else items.toList()
+
+        val sb = StringBuilder()
+        var addedUpcomingHeader = false
+        var upcomingCount = 0
+
+        for ((idx, li) in relevant.withIndex()) {
+            val rawTime = li.selectFirst(_Z.s("2V2LFNYb"))?.text()?.trim() ?: ""
+            val rawShow = (li.selectFirst(_Z.s("hEyJHJUIhlVC7Q=="))?.text()?.trim()
+                ?: li.text().removePrefix(rawTime).trim())
+            val cleanShow = rawShow
+                .replace(rerunRx, "")
+                .replace(leadDashRx, "")
+                .trim()
+                .trimEnd(',', '.')
+
+            if (cleanShow.isEmpty()) continue
+
+            val isNow = li.hasClass(_Z.s("z1meVtsJnVNL5qQ=")) || rawTime.contains(_Z.s("eogpzmjPP5E="), ignoreCase = true) || (currentIdx >= 0 && idx == 0)
+            if (isNow) {
+                if (sb.isNotEmpty()) sb.append(_Z.s("oA=="))
+                sb.append(_Z.s("WrZtz5isTvG7WEOgBCT2") + cleanShow)
+            } else {
+                if (upcomingCount >= 10) break
+                if (!addedUpcomingHeader) {
+                    if (sb.isNotEmpty()) sb.append(_Z.s("oCM="))
+                    sb.append(_Z.s("WrZq/pisTvGVWGWgIM5kqJjJQeUcYi6AKOQMFMXvJaNL/yXnRe5gmxb6mHw="))
+                    addedUpcomingHeader = true
+                } else {
+                    sb.append(_Z.s("oA=="))
+                }
+                if (rawTime.isNotEmpty()) {
+                    sb.append(_Z.s("SKlbWw==") + rawTime + _Z.s("igkb+yxczw==") + cleanShow)
+                } else {
+                    sb.append(_Z.s("SKlbWw==") + cleanShow)
+                }
+                upcomingCount++
+            }
+        }
+
+        val out = sb.toString().trim()
+        return out.ifEmpty { _Z.s("6G6/N/Ekz/CvWVKhFM5uqJHIdOUckkPvSkQMHMXr1cMtnU2HJ4MODQ==") }
+    }
+
     private suspend fun _f10(url: String): LoadResponse {
         val html = app.get(url, headers = _m1).text
         val doc = Jsoup.parse(html)
@@ -720,9 +773,7 @@ class BGFLIXProvider : MainAPI() {
             doc.title().trim().ifEmpty { _Z.s("6G6/N/Ekz/GMWEI=") }
         }
         val poster = _f3(title, "")
-        val description = doc.select(_Z.s("iVmLFN8OjkwOpr4R4g==")).text().trim().ifEmpty {
-            _Z.s("6G6/N/Ekz/CvWVKhFM5uqJHIdOUckkPvSkQMHMXr1cMtnU2HJ4MODQ==")
-        }
+        val description = _f20(doc)
 
         return newLiveStreamLoadResponse(
             name    = title,
