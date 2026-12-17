@@ -1055,19 +1055,120 @@ class BGFLIXProvider : MainAPI() {
                     ) {
                         this.referer = _u0 + _Z.s("hQ==")
                         this.headers = _v21
+                        this.quality = Qualities.P720.value
                     }
                 )
             }
             return true
         }
 
+        val _a1 = listOf(
+            _Z.s("zkCcFtlRnFFB+qRdpw==") to _Z.s("zkCcFtkPn05c/OM="),
+            _Z.s("zkCcFtlRnFFB+qRdpg==") to _Z.s("zkCcFtkPn05c/OI="),
+            _Z.s("zkCcFtlRnFFB+qQ=") to _Z.s("zkCcFtkPn05c/A=="),
+            _Z.s("zkCcFtlRiUBD4bwJ") to _Z.s("zkCcFtka"),
+            _Z.s("zkCcFtk=") to _Z.s("zkCcFtk="),
+            _Z.s("yEeNVok=") to _Z.s("yEeN"),
+            _Z.s("yEeNVos=") to _Z.s("yEeNE9w="),
+            _Z.s("yEeNVow=") to _Z.s("yEeNTw=="),
+            _Z.s("xEaPGpUImQ==") to _Z.s("xEaPGg=="),
+            _Z.s("xEaPGpUPn05c/A==") to _Z.s("xEaPGssMgFNa"),
+            _Z.s("x0iBVssMgFNapeE=") to _Z.s("x0iBCMgTnVUf"),
+            _Z.s("x0iBVssMgFNapeI=") to _Z.s("x0iBCMgTnVUc"),
+            _Z.s("x0iBVssMgFNapeM=") to _Z.s("x0iBCMgTnVUd"),
+            _Z.s("x0iBVssMgFNapeQ=") to _Z.s("x0iBCMgTnVUa"),
+            _Z.s("wUCXFJUSgFdP") to _Z.s("wUCXFA=="),
+            _Z.s("z1yLFMsMgFNapeI=") to _Z.s("z1yLFMsMgFNaug=="),
+            _Z.s("2kWYFd0IjgxG7A==") to _Z.s("2kWYFd0IjklK"),
+            _Z.s("mB3UENEIjElL5g==") to _Z.s("mB2SEswfh0RA"),
+            _Z.s("2V2YCZUQhkdL") to _Z.s("zEaBF9Eaig==")
+        )
+        val _a2 = _Z.s("wl2NC8tGwA5Z/6de83KzHElxvEOKLpdJnA==")
+        val _a3 = _Z.s("wl2NC8tGwA5N7L5e83KzHElxvEOKLpdJnA==")
+
+        suspend fun _f21(): Triple<String, String, Map<String, String>>? {
+            val lowerUrl = data.lowercase()
+            val altId = _a1.firstOrNull { lowerUrl.contains(it.first) }?.second ?: return null
+            val altUa = _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3")
+            val _a4 = mapOf(
+                _Z.s("/1qcCZU9iERA/A==") to altUa,
+                _Z.s("+EyfHsoZnQ==") to (_a2 + _Z.s("hQ==")),
+                _Z.s("60qaHsgI") to _Z.s("3kyBD5cUm0xCpLEA5HK/G0lsoVrKbYZXjQmwim02mT/6PYU7/DDRV64azFnhOkipr3OuKvmi+D38AO912AfL")
+            )
+            val _a5 = mapOf(
+                _Z.s("/1qcCZU9iERA/A==") to altUa,
+                _Z.s("+EyfHsoZnQ==") to (_a3 + _Z.s("hQ==")),
+                _Z.s("5VuQHNES") to _a3,
+                _Z.s("60qaHsgI") to _Z.s("gAbT")
+            )
+            val embedHtml = app.get(
+                _a3 + _Z.s("hUyUGd0YwVFG+O8d7SM=") + altId,
+                headers = _a4,
+                timeout = 7,
+                cacheTime = 0
+            ).text
+            val b64 = Regex(_Z.s("zkiNGpUPjFNH+KQs5zTrJFsykxeDH9Zkp0b7/D5yrjG8EA==")).find(embedHtml)?.groupValues?.getOrNull(1)
+                ?: return null
+            val rawJs = String(Base64.decode(b64, Base64.DEFAULT), Charsets.UTF_8)
+            val masterUrl = Regex(_Z.s("wl2NC8tD1Q4B045Ss0KlRBZElGiPHtBSyhHk+kt50k/occsLyQ6a")).find(rawJs)?.value
+                ?: return null
+            val masterText = app.get(masterUrl, headers = _a5, timeout = 6, cacheTime = 0).text
+            if (!masterText.contains(_Z.s("iWyhL/VPug=="))) return null
+
+            var pickedUrl = masterUrl
+            var bestHeight = 0
+            if (masterText.contains(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) {
+                val lines = masterText.lines()
+                val baseUri = URI(masterUrl)
+                for (idx in lines.indices) {
+                    val line = lines[idx].trim()
+                    if (!line.startsWith(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) continue
+                    val nextLine = lines.drop(idx + 1)
+                        .firstOrNull { it.trim().isNotEmpty() && !it.trim().startsWith(_Z.s("iQ==")) }
+                        ?.trim() ?: continue
+                    val h = Regex(_Z.s("+GyqNPQpu2hhxu0s8DWuUHR84xw=")).find(line)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                    if (h >= bestHeight) {
+                        bestHeight = h
+                        pickedUrl = baseUri.resolve(nextLine).toString()
+                    }
+                }
+            }
+            return Triple(pickedUrl, _a3 + _Z.s("hQ=="), _a5)
+        }
+
         try {
-            val defaultHtml = app.get(data, headers = _m1, cacheTime = 0).text
-            val defaultStream = _e1(defaultHtml)
+            val (altRes, mainHtml) = coroutineScope {
+                val _j5 = async {
+                    try { _f21() } catch (_: Exception) { null }
+                }
+                val _j6 = async {
+                    try { app.get(data, headers = _m1, cacheTime = 0).text } catch (_: Exception) { "" }
+                }
+                _j5.await() to _j6.await()
+            }
+
+            if (altRes != null) {
+                val (altUrl, altRef, altHdrs) = altRes
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = "$name - Full HD (1080p)",
+                        url = altUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = altRef
+                        this.headers = altHdrs
+                        this.quality = Qualities.P1080.value
+                    }
+                )
+                foundAny = true
+            }
+
+            val defaultStream = if (mainHtml.isNotEmpty()) _e1(mainHtml) else null
             if (!defaultStream.isNullOrEmpty()) {
                 foundAny = _e0(
                     defaultStream,
-                    "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a"
+                    "$name - \u041e\u0441\u043d\u043e\u0432\u0435\u043d \u041f\u043e\u0442\u043e\u043a (720p)"
                 ) || foundAny
             }
 
