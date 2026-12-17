@@ -267,7 +267,7 @@ class BGFLIXProvider : MainAPI() {
         }
 
         return if (logoFile != null) {
-            _u1 + _Z.s("hQ==") + logoFile + _Z.s("lV/ESow=")
+            _u1 + _Z.s("hQ==") + logoFile + _Z.s("lV/ESo0=")
         } else {
             if (defaultImg.isNotEmpty()) fixUrl(defaultImg) else _u3
         }
