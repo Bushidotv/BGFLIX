@@ -365,7 +365,7 @@ class BGFLIXProvider : MainAPI() {
                     val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
                     val yearStr = (meta.optString(_Z.s("2EyVHtkPimhA7r8="), "").ifBlank { meta.optString(_Z.s("00yYCQ=="), "") }).trim()
                     val year = yearStr.take(4).toIntOrNull()
-                    val _v3 = meta.optString(_Z.s("9V/K"), "").trim()
+                    val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
 
                     val detailUrl = mainUrl + _Z.s("hUScD9lT") + type + _Z.s("hQ==") + _v2 + _Z.s("hEOKFNY=")
                     val displayName = if (_v3.isNotBlank() && _v3 != _Z.s("5EaXHg==")) "$name \u2b50$_v3" else name
@@ -500,7 +500,7 @@ class BGFLIXProvider : MainAPI() {
                     val _v2 = meta.optString(_Z.s("w00="), "").trim()
                     val name = meta.optString(_Z.s("xEiUHg=="), "").trim()
                     val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
-                    val _v3 = meta.optString(_Z.s("9V/K"), "").trim()
+                    val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
 
                     if (name.isEmpty() || _v2.isEmpty() || poster.isEmpty()) continue
                     
@@ -523,7 +523,7 @@ class BGFLIXProvider : MainAPI() {
             val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
             val yearStr = (meta.optString(_Z.s("2EyVHtkPimhA7r8="), "").ifBlank { meta.optString(_Z.s("00yYCQ=="), "") }).trim()
             val year = yearStr.take(4).toIntOrNull()
-            val _v3 = meta.optString(_Z.s("9V/K"), "").trim()
+            val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
 
             val detailUrl = mainUrl + _Z.s("hUScD9lT") + type + _Z.s("hQ==") + _v2 + _Z.s("hEOKFNY=")
             val displayName = if (_v3.isNotBlank()) "$name \u2b50$_v3" else name
@@ -618,7 +618,7 @@ class BGFLIXProvider : MainAPI() {
                     val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
                     val yearStr = meta.optString(_Z.s("2EyVHtkPimhA7r8="), "").trim()
                     val year = yearStr.take(4).toIntOrNull()
-                    val _v3 = meta.optString(_Z.s("9V/K"), "").trim()
+                    val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
 
                     if (name.isEmpty() || _v2.isEmpty() || poster.isEmpty()) continue
 
@@ -805,7 +805,7 @@ class BGFLIXProvider : MainAPI() {
         val yearStr = (meta.optString(_Z.s("00yYCQ=="), "").ifBlank { meta.optString(_Z.s("2EyVHtkPimhA7r8="), "") }).trim()
         val year = yearStr.take(4).toIntOrNull()
         val runtime = meta.optString(_Z.s("2FyXD9ERig=="), "")
-        val _v3 = meta.optString(_Z.s("9V/K"), "")
+        val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "")
         val _v2 = meta.optString(_Z.s("w00="), "").ifBlank { Regex(_Z.s("3l2lH5M=")).find(metaUrl)?.value ?: "" }
         val type = meta.optString(_Z.s("3lCJHg=="), _Z.s("x0aPEt0="))
 
