@@ -1062,12 +1062,87 @@ class BGFLIXProvider : MainAPI() {
             return true
         }
 
+        val _a6 = listOf(
+            _Z.s("yF2PVtkfm0hB5g==") to _Z.s("yH2vOtsIhk5A15g0"),
+            _Z.s("yF2PVtsVgURD6Q==") to _Z.s("yH2vONESikxP15g0"),
+            _Z.s("yF2PVtAY") to _Z.s("yH2vJPA4"),
+            _Z.s("yEeNVok=") to _Z.s("6GetSuc0qw=="),
+            _Z.s("yEeNVos=") to _Z.s("6GetSOc0qw=="),
+            _Z.s("yEeNVow=") to _Z.s("6GetT+c0qw=="),
+            _Z.s("xEaPGpUImQ==") to _Z.s("5EaPGuc0qw=="),
+            _Z.s("xEaPGpUSilZd") to _Z.s("5EaPGvYZmFI="),
+            _Z.s("wUCXFJUSgFdP") to _Z.s("4UCXFPYTmUA="),
+            _Z.s("zkCcFtlRnFFB+qRdpw==") to _Z.s("7kCcFtkvn05c/OMv3Fo="),
+            _Z.s("zkCcFtlRiUBD4bwJ") to _Z.s("7kCcFtk6jkxH5Kk="),
+            _Z.s("hU2QHtUdwg==") to _Z.s("7kCcFtk="),
+            _Z.s("z1yLFMsMgFNapeI=") to _Z.s("71yLFMsMgFNauo840A=="),
+            _Z.s("z1yLFMsMgFNapeE=") to _Z.s("71yLFMsMgFNa15g0"),
+            _Z.s("2ECXHJUeiA==") to _Z.s("+ECXHPo7sGlq"),
+            _Z.s("zkCKGNcKilNXpbMY9XC4HUQ=") to _Z.s("7kCKGNcKilNX15g0"),
+            _Z.s("xEiNVt8ZgAxZ4bwU") to _Z.s("5EiNPN0TuEhC7I840A=="),
+            _Z.s("xEiNVt8ZgA==") to _Z.s("5EiNPN0TsGlq"),
+            _Z.s("3ECYCNkIwkRe4bNd8Gy3FUk=") to _Z.s("71mQGPwOjkxP"),
+            _Z.s("3ECYCNkIwkRW+Lwf5ns=") to _Z.s("/ECYCNkIqlle5L8C8WyJMGw="),
+            _Z.s("w03UA8wOjg==") to _Z.s("422mM/w="),
+            _Z.s("2V2YCZUfh0BA5rUc") to _Z.s("+V2YCfsUjk9A7bwv3Fo="),
+            _Z.s("2V2YCZUfnUhD7Q==") to _Z.s("+V2YCfsOhkxL15g0"),
+            _Z.s("2V2YCZUQhkdL") to _Z.s("+V2YCfQViURxwJQ="),
+            _Z.s("2kWYFd0IjgxI57wb") to _Z.s("+kWYFd0IjmdB5Ls="),
+            _Z.s("2kWYFd0IjgxG7A==") to _Z.s("+kWYFd0Ijn5mzA=="),
+            _Z.s("zEaVENQTnQxa/g==") to _Z.s("7EaVENQTnXV4"),
+            _Z.s("2EadEtYdwlVY") to _Z.s("+EadEtYdu3c="),
+            _Z.s("3kCYFdMTmQxa/g==") to _Z.s("/kCYFdMTmWdB5Ls="),
+            _Z.s("3kGcVs4ThkJL") to _Z.s("/kGcLdcVjEQ="),
+            _Z.s("yUCNApUImQ==") to _Z.s("6UCNAuwq"),
+            _Z.s("z1yLFNYZmFID6qUc83+kEUk=") to _Z.s("71yLFNYZmFJszw=="),
+            _Z.s("z1+LFNMTgg==") to _Z.s("71+LFNMTgn5mzA=="),
+            _Z.s("yEWWFNUeilNJpaQG") to _Z.s("6EWWFNUeilNJ3IY="),
+            _Z.s("zlqNDQ==") to _Z.s("7nqtLQ==")
+        )
+        val _a7 = _Z.s("wl2NC8tGwA5d4LkW4C7lVkFruBvGJQ==")
+        val _a8 = _Z.s("wl2NC8tGwA5N7L5Cune4DkFupxvGJdF8lgC5x3QonXr0I6pioGOADK4bxhPheUmhq3Y=")
+
+        suspend fun _f22(): Pair<String, Map<String, String>>? {
+            val lowerUrl = data.lowercase()
+            val mUrl = if (lowerUrl.contains(_Z.s("yUadHpUajlJG4b8e"))) {
+                _a8
+            } else {
+                val id = _a6.firstOrNull { lowerUrl.contains(it.first) }?.second ?: return null
+                _a7 + _Z.s("hQ==") + id + _Z.s("hUCXH90EwUwd/eg=")
+            }
+            val hdrs = mapOf(_Z.s("/1qcCZU9iERA/A==") to _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3"))
+            val pl = app.get(mUrl, headers = hdrs, timeout = 5, cacheTime = 0).text
+            if (!pl.contains(_Z.s("iWyhL/VPug=="))) return null
+            if (pl.contains(_Z.s("/nCpPoU9umVnxw=="), ignoreCase = true)) {
+                return mUrl to hdrs
+            }
+            var picked = mUrl
+            var bestH = 0
+            if (pl.contains(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) {
+                val lines = pl.lines()
+                val baseUri = URI(mUrl)
+                for (idx in lines.indices) {
+                    val line = lines[idx].trim()
+                    if (!line.startsWith(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) continue
+                    val nextLine = lines.drop(idx + 1)
+                        .firstOrNull { it.trim().isNotEmpty() && !it.trim().startsWith(_Z.s("iQ==")) }
+                        ?.trim() ?: continue
+                    val h = Regex(_Z.s("+GyqNPQpu2hhxu0s8DWuUHR84xw=")).find(line)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                    if (h >= bestH) {
+                        bestH = h
+                        picked = baseUri.resolve(nextLine).toString()
+                    }
+                }
+            }
+            return picked to hdrs
+        }
+
         val _a1 = listOf(
             _Z.s("zkCcFtlRnFFB+qRdpw==") to _Z.s("zkCcFtkPn05c/OM="),
             _Z.s("zkCcFtlRnFFB+qRdpg==") to _Z.s("zkCcFtkPn05c/OI="),
             _Z.s("zkCcFtlRnFFB+qQ=") to _Z.s("zkCcFtkPn05c/A=="),
             _Z.s("zkCcFtlRiUBD4bwJ") to _Z.s("zkCcFtka"),
-            _Z.s("zkCcFtk=") to _Z.s("zkCcFtk="),
+            _Z.s("hU2QHtUdwg==") to _Z.s("zkCcFtk="),
             _Z.s("yEeNVok=") to _Z.s("yEeN"),
             _Z.s("yEeNVos=") to _Z.s("yEeNE9w="),
             _Z.s("yEeNVow=") to _Z.s("yEeNTw=="),
@@ -1137,22 +1212,46 @@ class BGFLIXProvider : MainAPI() {
         }
 
         try {
-            val (altRes, mainHtml) = coroutineScope {
+            val triple = coroutineScope {
+                val _j7 = async {
+                    try { _f22() } catch (_: Exception) { null }
+                }
                 val _j5 = async {
                     try { _f21() } catch (_: Exception) { null }
                 }
                 val _j6 = async {
                     try { app.get(data, headers = _m1, cacheTime = 0).text } catch (_: Exception) { "" }
                 }
-                _j5.await() to _j6.await()
+                Triple(_j7.await(), _j5.await(), _j6.await())
             }
+            val ispRes = triple.first
+            val altRes = triple.second
+            val mainHtml = triple.third
 
-            if (altRes != null) {
-                val (altUrl, altRef, altHdrs) = altRes
+            if (ispRes != null) {
+                val (ispUrl, ispHdrs) = ispRes
                 callback.invoke(
                     newExtractorLink(
                         source = name,
                         name = "$name - Full HD (1080p)",
+                        url = ispUrl,
+                        type = ExtractorLinkType.M3U8
+                    ) {
+                        this.referer = ""
+                        this.headers = ispHdrs
+                        this.quality = Qualities.P1080.value
+                    }
+                )
+                foundAny = true
+            }
+
+            if (altRes != null) {
+                val (altUrl, altRef, altHdrs) = altRes
+                val label1080 = if (ispRes != null) "$name - Full HD 2 (1080p)" else "$name - Full HD (1080p)"
+                callback.invoke(
+                    newExtractorLink(
+                        source = name,
+                        name = label1080,
                         url = altUrl,
                         type = ExtractorLinkType.M3U8
                     ) {
