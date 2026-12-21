@@ -1124,7 +1124,7 @@ class BGFLIXProvider : MainAPI() {
                 _Z.s("+EyfHsoZnQ==") to (_u4 + _Z.s("hQ=="))
             )
             val html = app.get(_f23(data), headers = hdrs, timeout = 12, cacheTime = 0).text
-            val embedMatch = Regex(_Z.s("3EiLJ8tXqkxM7bQz+3qzJFsy9WnXaNwX0Vvm/Ul1iUjFb6kLyHqaCg==")_Z.s("gwefEtYYx0la5bxZqzCxCkdtuGPFLotailvyxnAvumHVOJk7vWKZA/hPgh7tOkiY/m6+JOCu8jL2G75onkifPqfRehKgJbxnbjTtPOJYrBvPYL0/V9SIJeNvEg==")\\\"", _Z.s("iA==")).replace(_Z.s("9gY="), _Z.s("hQ=="))
+            val unesc = html.replace(_Z.s("9gs="), _Z.s("iA==")).replace(_Z.s("9gY="), _Z.s("hQ=="))
             val stId = Regex(_Z.s("2V2LHtkRjkNC7Yxe93G7VwAn8lDYLdcQ0T+djE862GmrYMwKvno=")).find(unesc)?.groupValues?.getOrNull(1)
                 ?: return false
 
