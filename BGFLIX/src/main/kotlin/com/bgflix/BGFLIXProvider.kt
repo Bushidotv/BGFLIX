@@ -59,86 +59,6 @@ class BGFLIXProvider : MainAPI() {
     )
 
     private val _u3 = _Z.s("wl2NC8tGwA5c6ade83eiEF16vUbBMJ1QlxC5z2F1lnz2Yrci5jvZR6gB1FnbEGLelxaxaaH9pnekFPcrh0fdbrzYIBf+Nw==")
-    private data class _D(val t: String, val i: String, val n: String, val y: Int, val r: String)
-    private val _d0 = listOf(
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3MT4FN1hga"), _Z.s("+kWYFd0Iz2RP+qQYtFef"), 2016, _Z.s("kwfN")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3PTI5F3REW"), _Z.s("6EWMHpgsg0BA7aRQ3Vc="), 2017, _Z.s("kwfK")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3ASY1P1xcY"), _Z.s("5VyLW+gQjk9L/A=="), 2019, _Z.s("kwfL")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3LSIFJ2Rgb"), _Z.s("6UaKFtcP1QFvqIMA9X2zDEF1rRXrJodMigGl"), 2014, _Z.s("kwfL")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3JS49N3xYb"), _Z.s("/kGcW+8TnU1KqLEEtEm3Cg=="), 1973, _Z.s("kwfL")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3AQ4hJ2RYa"), _Z.s("+kWYFd0Iz2RP+qQYtFefMQ=="), 2023, _Z.s("kwfI")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3BT4pM3hka"), _Z.s("/kGcW/QdnFUOzLEe93s="), 2020, _Z.s("kwfJ")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3IS41I3hEWsA=="), _Z.s("6UWYCdMPgE8J+/A29Wy7"), 2021, _Z.s("kwfJ")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISoFE1hkXuA=="), _Z.s("7kiPEtxcrlVa7b4S+2y5DU9w8hXlYrJWnwH8znt7umbpbaU79D3VVw=="), 2020, _Z.s("kgfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3LT4hE3RUdsA=="), _Z.s("mBnZP9kFnAFH5vA99Wy/DVh3pA=="), 2023, _Z.s("kgfP")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3KTYlJ3xgbvw=="), _Z.s("7kaXXMxco05B4/Ay9X29WEF26HTKJZtN"), 2026, _Z.s("kgfP")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISo1O2BQW"), _Z.s("7kyYCZgmjkJG6aIJrj6XWGR9vEHBMN5LlkS9gUY0mzPaL5oi4XP4SrRV5BftP0Hg"), 2015, _Z.s("kgfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSohP2BcZ"), _Z.s("6EiLGtMd"), 1993, _Z.s("kgfM")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3IS4BM3RAZuA=="), _Z.s("/kGcW+oZh0RP+qMR+A=="), 2022, _Z.s("kgfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ATYlL2xQY"), _Z.s("7EaLW+sdgkA="), 2019, _Z.s("kgfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IT4pI2xIc"), _Z.s("+UyXFdk="), 2011, _Z.s("kgfN")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3IS4tO2xAYvA=="), _Z.s("+lucE9EPm05c4bNQxHK3Fk1s"), 2022, _Z.s("kgfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JTI9M1xEc"), _Z.s("+UiUCNkOjg=="), 2012, _Z.s("kgfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3KTY9I3hUe"), _Z.s("/kGcW+sdg1UO57ZQ4HazWG15ukHM"), 2014, _Z.s("kgfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISIlP3hEa"), _Z.s("/kGcW/sTmUQ="), 2009, _Z.s("kgfN")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3IT45L2xEWvg=="), _Z.s("/UyVGNcRigFa5/An5nuuEEl1"), 2022, _Z.s("kgfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSolM3xQZ"), _Z.s("4kaWC5g4nURP5aM="), 1994, _Z.s("kgfK")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3JSIBP3hMY"), _Z.s("51CNE/oJnFVL+qM="), 2003, _Z.s("kgfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3AS4FE1xYc"), _Z.s("/kGcW+oZnEJb7Q=="), 2021, _Z.s("kgfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ITYxJ3xkX"), _Z.s("40eKEtwZz2tB6g=="), 2010, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3LSopJ2REW"), _Z.s("+UyYCdsUhk9JqLYf5j6FDU95uhXpI5A="), 2012, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3LSI9J2REb"), _Z.s("/kGcW/kfmwFB7vA7/XK6EUZ/"), 2012, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3KS4FJ3BYbsQ=="), _Z.s("5EbZNMwUilMOxLEe8A=="), 2025, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3OQohJ2xcY"), _Z.s("/kGcApgvh0BC5PA++2r2P1p3vxXrLpo="), 2019, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JS4BJ1xEX"), _Z.s("4UaAGtkShlJf6aQD/Q=="), 1983, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSohM3BIc"), _Z.s("+kiLEstcplIOyqUC+ne4Hw=="), 1990, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3MQ4FJ3xMW"), _Z.s("mxqNEw=="), 2016, _Z.s("kgfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISYBE1xUYug=="), _Z.s("51DZNNsIgFFb+/Ak8X+1EE1q"), 2020, _Z.s("kgfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3OTI9J2RMc"), _Z.s("7FucHpgvgE1B"), 2018, _Z.s("kgfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3LToxJ3hAW"), _Z.s("6EWYGNMahlJG"), 2013, _Z.s("kgfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3BTI5M2Rka"), _Z.s("61mWF9QTzxAf"), 2019, _Z.s("kgfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IT4lJ3RYbvg=="), _Z.s("+UyYCMgVnUBN8Q=="), 2021, _Z.s("kgfI")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3IT41O2xYfug=="), _Z.s("6EyaENAdgg=="), 2023, _Z.s("kgfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3NS4xI3Bca"), _Z.s("6UCNEsIZgUdB/aI="), 2014, _Z.s("kgfJ")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISoBJ2RAY"), _Z.s("/UiVD8JcmEha4PAy9W2+EVo="), 2008, _Z.s("kgfJ")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3ISo9N2xIdvA=="), _Z.s("5kCUEswQilJd"), 2022, _Z.s("kgfJ")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JQopP2BQc"), _Z.s("/kGcW/MVgUYO57ZQ33G4HxI4iRXiK41LnxGwgXo91ULuLIcj8CHD"), 2008, _Z.s("kgfJ")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSohF2hEW"), _Z.s("6VuMFto="), 1995, _Z.s("kgfJ")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIlM2Bgd"), _Z.s("6EaOF9ESiAFI56JQ13G6DUV6oVvB"), 2002, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IToBL2BEZ"), _Z.s("71GQD5goh1NB/bcYtGq+HQhfoVPQYq1XlhQ="), 2010, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3NTotK1xMauA=="), _Z.s("80aMW/sdgQF97bVQ0WizClFsoFzKJQ=="), 2026, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JS4FK3RQZ"), _Z.s("/kGcW+wUhk8OyrwF8T6aEUZ9"), 1988, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3PSItP3xce"), _Z.s("40qYCc0P"), 2017, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3MQ4hI3xIW"), _Z.s("4wm4FpgygFUO0b8F5j6YHU9qpw=="), 2017, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3BT4tM3xQa"), _Z.s("7EWcHg=="), 2021, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSI9F2hQZ"), _Z.s("/kaMGNAVgUYO/LgVtEi5EUw="), 2004, _Z.s("nQfA")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3LQ49M2RUW"), _Z.s("60SA"), 2015, _Z.s("nQfB")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JT4pL3BAc"), _Z.s("7VuQAcIQlgFj6b4="), 2005, _Z.s("nQfB")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISYBK2hIZ"), _Z.s("7EaWH5Rcpk9Npg=="), 2009, _Z.s("nQfB")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3OT41J2BQa"), _Z.s("/kGcW/8dgkQOy7gR+nmzCls="), 2018, _Z.s("nQfB")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ITI9O1hMb"), _Z.s("4ECLFJg4nURP5aNQ+3j2K11roFw="), 2012, _Z.s("nQfB")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISo1J2hgc"), _Z.s("50iXW9cSz3ZH+rU="), 2008, _Z.s("nQfO")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IS4FP1xMa"), _Z.s("70eaFM0Sm0Rc+/AR4D6iEE04jVvAYpFZ2RC0xDUMmmH3KQ=="), 2007, _Z.s("nQfO")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IT4hL1hIZvA=="), _Z.s("mx3ZK90dhFIUqJ4f4Ha/Fk84gUaEC5NPlhevyHc3kA=="), 2021, _Z.s("nQfO")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISoxK2xkcvg=="), _Z.s("/kGcW+sTjEhP5PA0/XKzFUV5"), 2020, _Z.s("nQfP")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3OTYBF1hca"), _Z.s("+Gu+"), 2018, _Z.s("nQfP")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIxO3hYc"), _Z.s("6UiJD80Ohk9JqKQY8T6QCkF9rFjFLI0="), 2003, _Z.s("nQfP")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSI5N2hgY"), _Z.s("7EiRCd0Sh0RH/PBJuy/n"), 2004, _Z.s("nQfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JS4FE3RAd"), _Z.s("+EaeHspcyQFj7Q=="), 1989, _Z.s("nQfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JT4pE1xEd"), _Z.s("50iLGNBcgEcO/LgVtE6zFk9toVvX"), 2005, _Z.s("nQfM")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ASI1N1hke"), _Z.s("60ScCdEfjk8OzrET4HGkAQ=="), 2019, _Z.s("nQfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JT4BK3BQW"), _Z.s("4EyKDstcrEBD+A=="), 2006, _Z.s("nQfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ITo1F2hUX"), _Z.s("+EyKD8oZn04="), 2010, _Z.s("nQfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3ITY5I1xga"), _Z.s("6UiPHpgTiQFo56IX+2qiHUY4jEfBI5NM"), 2026, _Z.s("nQfN")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IQo5K2REa"), _Z.s("/kGcW/ERn05d/LUC"), 2012, _Z.s("nQfN")),
-        _D(_Z.s("2UyLEt0P"), _Z.s("3l3LSYBM2BUWvA=="), _Z.s("60eaEt0SmwFv+L8T9XKvCFt9"), 2022, _Z.s("nQfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IQ41J2hIcuA=="), _Z.s("+EyNDsoSz1VBqIMA9X2z"), 2022, _Z.s("nQfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3NSopK3BEa"), _Z.s("6UiLD90Qz21P5rQ="), 2015, _Z.s("nQfK")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIFM2hMf"), _Z.s("+VyJHspcvEhU7fA98Q=="), 2004, _Z.s("nQfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3MToxN1xUW"), _Z.s("/UGYD5gIh0QOwLUR+Gq+"), 2017, _Z.s("nQfL")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3IToBI3xAY"), _Z.s("6UiNHdEPhw=="), 2010, _Z.s("nQfI")),
-        _D(_Z.s("x0aPEt0="), _Z.s("3l3KQolJ3xAcuA=="), _Z.s("/kGcW/k1z2VB6+pQ22z2MEdv6HyEAJtcmAm5gXQ11VLrIpY2+TzAV64YywXt"), 2026, _Z.s("nAfB"))
-    )
 
     
     private val _h0 = ConcurrentHashMap<String, String>()
@@ -150,10 +70,6 @@ class BGFLIXProvider : MainAPI() {
             synchronized(_h0) {
                 if (_h1 != today) {
                     _h0.clear()
-                    
-                    for (doc in _d0) {
-                        _h0[doc.i] = _Z.s("yVyLGswZi35K57MD")
-                    }
                     _h1 = today
                 }
             }
@@ -293,38 +209,92 @@ class BGFLIXProvider : MainAPI() {
         return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
     }
 
-    private fun _f4(page: Int, request: MainPageRequest): HomePageResponse {
-        val _c5 = _d0.shuffled(_f1(request.data))
-        val pageSize = 25
-        val startIndex = if (page <= 1) 0 else (page - 1) * pageSize
-        val endIndex = minOf(startIndex + pageSize, _c5.size)
+    private suspend fun _f4(page: Int, request: MainPageRequest): HomePageResponse {
+        val skip = if (page <= 1) 0 else (page - 1) * 50
+        val urlsToFetch = if (skip > 0) {
+            listOf(
+                _Z.s("x0aPEt0=") to mainUrl + _Z.s("hUqYD9kQgEYB5b8G/Xv5DEdo51LBLIxaxCCzwmA2kH3vLIcusyDbSrdI") + skip + _Z.s("hEOKFNY="),
+                _Z.s("2UyLEt0P") to mainUrl + _Z.s("hUqYD9kQgEYB+7UC/XulV1x3uBrDJ5BNnFmYznYumHb1OZQl7HXDSK4Fnw==") + skip + _Z.s("hEOKFNY=")
+            )
+        } else {
+            listOf(
+                _Z.s("x0aPEt0=") to mainUrl + _Z.s("hUqYD9kQgEYB5b8G/Xv5DEdo51LBLIxaxCCzwmA2kH3vLIcuuznDTKk="),
+                _Z.s("2UyLEt0P") to mainUrl + _Z.s("hUqYD9kQgEYB+7UC/XulV1x3uBrDJ5BNnFmYznYumHb1OZQl7H3aUKgb")
+            )
+        }
 
-        val items = if (startIndex < _c5.size) {
-            _c5.subList(startIndex, endIndex).map { d ->
-                val detailUrl = mainUrl + _Z.s("hUScD9lT") + d.t + _Z.s("hQ==") + d.i + _Z.s("hEOKFNY=")
-                val poster = _Z.s("wl2NC8tGwA5H5bEX8W34FU1sqV3RINBMiQW/xDormmDvKId4+DbUSrIYjQ==") + d.i + _Z.s("hUCUHA==")
-                val displayName = "${d.n} \u2b50${d.r}"
-                if (d.t == _Z.s("2UyLEt0P")) {
-                    newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
-                        this.posterUrl = poster
-                        this.year = d.y
-                        this.quality = SearchQuality.HD
+        val rawPool = mutableListOf<Pair<String, JSONObject>>()
+        val seenInPool = HashSet<String>()
+
+        coroutineScope {
+            val batches = urlsToFetch.map { (type, url) ->
+                async {
+                    try {
+                        val resp = app.get(url, headers = _m0, timeout = 10, cacheTime = 0).text
+                        type to (JSONObject(resp).optJSONArray(_Z.s("x0yNGss=")) ?: JSONArray())
+                    } catch (_: Exception) {
+                        type to JSONArray()
                     }
-                } else {
-                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
-                        this.posterUrl = poster
-                        this.year = d.y
-                        this.quality = SearchQuality.HD
+                }
+            }.awaitAll()
+
+            for ((type, metas) in batches) {
+                for (i in 0 until metas.length()) {
+                    val meta = metas.optJSONObject(i) ?: continue
+                    val _v2 = meta.optString(_Z.s("w00="), "").trim()
+                    val name = meta.optString(_Z.s("xEiUHg=="), "").trim()
+                    val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
+                    val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
+
+                    if (name.isEmpty() || _v2.isEmpty() || poster.isEmpty()) continue
+                    if (_v3.isEmpty() || _v3 == _Z.s("5EaXHg==") || _v3 == _Z.s("mg==")) continue
+                    if (seenInPool.add(_v2)) {
+                        rawPool.add(type to meta)
                     }
                 }
             }
-        } else {
-            emptyList()
+        }
+
+        val orderedPool = if (page <= 1) rawPool.shuffled(_f1(request.data)) else rawPool
+        val items = mutableListOf<SearchResponse>()
+
+        for ((type, meta) in orderedPool) {
+            val _v2 = meta.optString(_Z.s("w00="), "").trim()
+            if (!_f2(_v2, request.data)) continue
+
+            val name = meta.optString(_Z.s("xEiUHg=="), "").trim()
+            val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
+            val yearStr = (meta.optString(_Z.s("2EyVHtkPimhA7r8="), "").ifBlank { meta.optString(_Z.s("00yYCQ=="), "") }).trim()
+            val year = yearStr.take(4).toIntOrNull()
+            val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
+
+            val detailUrl = mainUrl + _Z.s("hUScD9lT") + type + _Z.s("hQ==") + _v2 + _Z.s("hEOKFNY=")
+            val displayName = if (_v3.isNotBlank()) "$name \u2b50$_v3" else name
+
+            if (type == _Z.s("2UyLEt0P")) {
+                items.add(
+                    newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            } else {
+                items.add(
+                    newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
+                        this.posterUrl = poster
+                        this.year = year
+                        this.quality = SearchQuality.HD
+                    }
+                )
+            }
+
+            if (page <= 1 && items.size >= 30) break
         }
 
         return newHomePageResponse(
             HomePageList(request.name, items),
-            hasNext = endIndex < _c5.size
+            hasNext = rawPool.size >= 30
         )
     }
 
@@ -1612,18 +1582,9 @@ class BGFLIXProvider : MainAPI() {
             
             
             if (playlistText.contains(_Z.s("/nCpPoU9umVnxw=="), ignoreCase = true)) {
-                val has4k = playlistText.contains(_Z.s("mRHNS8BO3hce")) || playlistText.contains(_Z.s("mBjPS8g="))
                 val has1080 = playlistText.contains(_Z.s("mxDLS8BN3xke")) || playlistText.contains(_Z.s("mxnBS8g="))
-                val topQ = when {
-                    has4k -> Qualities.P2160.value
-                    has1080 -> Qualities.P1080.value
-                    else -> Qualities.P720.value
-                }
-                val qTag = when {
-                    has4k -> _Z.s("nmLZVJhN3xke+A==")
-                    has1080 -> _Z.s("mxnBS8hcqVRC5PA40A==")
-                    else -> _Z.s("nRvJC5g0qw==")
-                }
+                val topQ = if (has1080) Qualities.P1080.value else Qualities.P720.value
+                val qTag = if (has1080) _Z.s("mxnBS8hcqVRC5PA40A==") else _Z.s("nRvJC5g0qw==")
                 callback.invoke(
                     newExtractorLink(
                         source = name,
@@ -1683,7 +1644,7 @@ class BGFLIXProvider : MainAPI() {
                     else -> Qualities.P360.value to _Z.s("mR/JCw==")
                 }
 
-                if (height >= 1000) {
+                if (height in 1000..1999) {
                     callback.invoke(
                         newExtractorLink(
                             source = name,
@@ -1716,19 +1677,7 @@ class BGFLIXProvider : MainAPI() {
             }
             emitted
         } catch (_: Exception) {
-            callback.invoke(
-                newExtractorLink(
-                    source = name,
-                    name = "$name - $serverLabel (1080p EN)",
-                    url = masterUrl,
-                    type = ExtractorLinkType.M3U8
-                ) {
-                    this.referer = refererUrl
-                    this.headers = _v21
-                    this.quality = Qualities.P1080.value
-                }
-            )
-            true
+            false
         }
     }
 
@@ -1858,10 +1807,10 @@ class BGFLIXProvider : MainAPI() {
                             } else if (stType == _Z.s("zECVHg==")) {
                                 val quals = st.optJSONObject(_Z.s("21yYF9EIhkRd"))
                                 quals?.keys()?.forEach { qKey ->
+                                    if (qKey.lowercase() in listOf(_Z.s("nkI="), _Z.s("mBjPSw=="))) return@forEach
                                     val fUrl = quals.optJSONObject(qKey)?.optString(_Z.s("31uV"), "") ?: ""
                                     if (fUrl.startsWith(_Z.s("wl2NCw=="))) {
                                         val qVal = when (qKey.lowercase()) {
-                                            _Z.s("nkI="), _Z.s("mBjPSw==") -> Qualities.P2160.value
                                             _Z.s("mxnBSw==") -> Qualities.P1080.value
                                             _Z.s("nRvJ") -> Qualities.P720.value
                                             _Z.s("nhHJ") -> Qualities.P480.value
@@ -2118,6 +2067,7 @@ class BGFLIXProvider : MainAPI() {
             } else if (stType == _Z.s("zECVHg==")) {
                 val quals = st.optJSONObject(_Z.s("21yYF9EIhkRd"))
                 quals?.keys()?.forEach { qKey ->
+                    if (qKey.lowercase() in listOf(_Z.s("nkI="), _Z.s("mBjPSw=="))) return@forEach
                     val qObj = quals.optJSONObject(qKey) ?: return@forEach
                     val fUrl = qObj.optString(_Z.s("31uV"), "")
                     val reqProxy = qObj.optBoolean(_Z.s("2EyIDtEOilJ++r8I7Q=="), false)
