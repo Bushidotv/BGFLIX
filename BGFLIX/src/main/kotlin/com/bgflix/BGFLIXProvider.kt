@@ -1594,10 +1594,20 @@ class BGFLIXProvider : MainAPI() {
                 return true
             }
 
+            val resRx = Regex(_Z.s("+GyqNPQpu2hhxu1YyHr9UVAwlFGPaw=="))
+            fun isTooWideOr4k(line: String): Boolean {
+                val m = resRx.find(line) ?: return line.contains(_Z.s("mRHNS8A=")) || line.contains(_Z.s("mBjPS8g=")) || line.contains(_Z.s("mBzPS8A="))
+                val w = m.groupValues[1].toIntOrNull() ?: 0
+                val h = m.groupValues[2].toIntOrNull() ?: 0
+                return w > 2000 || h > 1200
+            }
+
             
             
             if (playlistText.contains(_Z.s("/nCpPoU9umVnxw=="), ignoreCase = true)) {
-                val has1080 = playlistText.contains(_Z.s("mxDLS8BN3xke")) || playlistText.contains(_Z.s("mxnBS8g="))
+                val has4kStream = playlistText.lines().any { it.contains(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4=")) && isTooWideOr4k(it) }
+                if (has4kStream) return false
+                val has1080 = playlistText.contains(_Z.s("mxDLS8A=")) || playlistText.contains(_Z.s("mxnBS8g="))
                 val topQ = if (has1080) Qualities.P1080.value else Qualities.P720.value
                 val qTag = if (has1080) _Z.s("mxnBS8hcqVRC5PA40A==") else _Z.s("nRvJC5g0qw==")
                 callback.invoke(
@@ -1637,50 +1647,48 @@ class BGFLIXProvider : MainAPI() {
             val lines = playlistText.lines()
             val masterUri = URI(masterUrl)
             var emitted = false
+            var best720Url: String? = null
             for (idx in lines.indices) {
                 val line = lines[idx].trim()
                 if (!line.startsWith(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) continue
                 val nextLine = lines.drop(idx + 1).firstOrNull { it.trim().isNotEmpty() && !it.trim().startsWith(_Z.s("iQ==")) }?.trim() ?: continue
                 val variantUrl = masterUri.resolve(nextLine).toString()
 
-                val resMatch = Regex(_Z.s("+GyqNPQpu2hhxu0s8DWuUHR84xw=")).find(line)?.groupValues?.get(1)?.toIntOrNull()
-                val height = resMatch ?: when {
-                    line.contains(_Z.s("mBjPSw==")) || nextLine.contains(_Z.s("mBjPSw==")) -> 2160
+                if (isTooWideOr4k(line)) continue
+
+                val m = resRx.find(line)
+                val width = m?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                val height = m?.groupValues?.get(2)?.toIntOrNull() ?: when {
                     line.contains(_Z.s("mxnBSw==")) || nextLine.contains(_Z.s("mxnBSw==")) -> 1080
                     line.contains(_Z.s("nRvJ")) || nextLine.contains(_Z.s("nRvJ")) -> 720
                     line.contains(_Z.s("nhHJ")) || nextLine.contains(_Z.s("nhHJ")) -> 480
                     else -> 720
                 }
-                val (qVal, qStr) = when {
-                    height >= 2000 -> Qualities.P2160.value to _Z.s("nmLZSYlK31E=")
-                    height >= 1000 -> Qualities.P1080.value to _Z.s("mxnBS8hcqVRC5PA40A==")
-                    height >= 700 -> Qualities.P720.value to _Z.s("nRvJC5g0qw==")
-                    height >= 450 -> Qualities.P480.value to _Z.s("nhHJCw==")
-                    else -> Qualities.P360.value to _Z.s("mR/JCw==")
-                }
 
-                if (height in 1000..1999) {
+                if (width in 1500..2000 || height in 1000..1200) {
                     callback.invoke(
                         newExtractorLink(
                             source = name,
-                            name = "$name - $serverLabel ($qStr EN)",
+                            name = "$name - $serverLabel (1080p Full HD EN)",
                             url = variantUrl,
                             type = ExtractorLinkType.M3U8
                         ) {
                             this.referer = refererUrl
                             this.headers = _v21
-                            this.quality = qVal
+                            this.quality = Qualities.P1080.value
                         }
                     )
                     emitted = true
+                } else if (width in 1000..1499 || height in 640..999) {
+                    best720Url = variantUrl
                 }
             }
-            if (!emitted) {
+            if (!emitted && best720Url != null) {
                 callback.invoke(
                     newExtractorLink(
                         source = name,
                         name = "$name - $serverLabel (720p HD EN)",
-                        url = masterUrl,
+                        url = best720Url,
                         type = ExtractorLinkType.M3U8
                     ) {
                         this.referer = refererUrl
