@@ -1067,8 +1067,8 @@ class BGFLIXProvider : MainAPI() {
             return true
         }
 
-        fun scoreCandidate(label: String, srcBonus: Int, isAi: Boolean): Int {
-            val low = label.lowercase()
+        fun scoreCandidate(label: String, url: String, srcBonus: Int, isAi: Boolean): Int {
+            val low = (label + _Z.s("ig==") + url).lowercase()
             var sc = srcBonus
             if (isAi) sc -= 5
             if (low.contains(_Z.s("3UybVtwQ")) || low.contains(_Z.s("3UybH9Q=")) || low.contains(_Z.s("3UybCdEM")) || low.contains(_Z.s("3UybVsoVnw==")) ||
@@ -1076,15 +1076,17 @@ class BGFLIXProvider : MainAPI() {
                 low.contains(_Z.s("y12PCw==")) || low.contains(_Z.s("wkSYAw==")) || low.contains(_Z.s("x0iBVQ=="))) sc += 45
             if (low.contains(_Z.s("yEWMCdkF")) || low.contains(_Z.s("yEWMVsodlg==")) || low.contains(_Z.s("yE2LEsg=")) ||
                 low.contains(_Z.s("yFuLEsg=")) || low.contains(_Z.s("2EyUDsA="))) sc += 40
-            if (low.contains(_Z.s("mxnBS8g=")) || low.contains(_Z.s("mxnBSw=="))) sc += 10
-            else if (low.contains(_Z.s("nRvJCw==")) || low.contains(_Z.s("nRvJ"))) sc += 6
+            if (low.contains(_Z.s("mxnBS8g=")) || low.contains(_Z.s("mxnBSw=="))) sc += 15
+            else if (low.contains(_Z.s("nRvJCw==")) || low.contains(_Z.s("nRvJ"))) sc += 8
+            if (low.contains(_Z.s("mBrXQo9K")) || low.contains(_Z.s("mBrXQoA=")) || low.contains(_Z.s("zFmKRopI"))) sc += 15
+            else if (low.contains(_Z.s("zFmKRopJ")) || low.contains(_Z.s("mByfC8s=")) || low.contains(_Z.s("2kiV"))) sc -= 25
             if (season != null && episode != null) {
                 val epTag1 = _Z.s("2QzJSdwZyhEc7A==").format(season, episode)
                 val epTag2 = _Z.s("j02BXohOiw==").format(season, episode)
                 val epTag3 = _Z.s("jxnLH8BZ3xNK").format(season, episode)
                 if (low.contains(epTag1) || low.contains(epTag2) || low.contains(epTag3)) sc += 25
             }
-            if (low.contains(_Z.s("wk2NDQ==")) || low.contains(_Z.s("2k2NDQ==")) || low.contains(_Z.s("zl+dCdEM"))) sc -= 10
+            if (low.contains(_Z.s("wk2NDQ==")) || low.contains(_Z.s("2k2NDQ==")) || low.contains(_Z.s("zl+dCdEM"))) sc -= 12
             if (low.contains(_Z.s("yUiU")) || low.contains(_Z.s("wk2aGtU=")) || low.contains(_Z.s("3lo=")) || low.contains(_Z.s("3kyVHssFgUI=")) ||
                 low.contains(_Z.s("3ko=")) || low.contains(_Z.s("2UqL"))) sc -= 50
             return sc
@@ -1108,7 +1110,7 @@ class BGFLIXProvider : MainAPI() {
                         val title = item.optString(_Z.s("3kCNF90="), _Z.s("+VCXGA=="))
                         val isAi = item.optBoolean(_Z.s("y0CmD8odgVJC6aQV8A=="), false)
                         if (subUrl.isNotBlank() && matchesEpisode(title)) {
-                            collected.add(SubCandidate(subUrl, title, scoreCandidate(title, 18, isAi)))
+                            collected.add(SubCandidate(subUrl, title, scoreCandidate(title, subUrl, 18, isAi)))
                         }
                     }
                 } catch (_: Exception) { }
@@ -1132,7 +1134,7 @@ class BGFLIXProvider : MainAPI() {
                         val relName = item.optString(_Z.s("x0aPEt0uik1L6aMV2n+7HQ=="), "")
                             .ifBlank { item.optString(_Z.s("2VybD9EIg0Ro4bwV2n+7HQ=="), _Z.s("+VCXGA==")) }
                         if (subUrl.isNotBlank() && matchesEpisode(relName)) {
-                            collected.add(SubCandidate(subUrl, relName, scoreCandidate(relName, 8, false)))
+                            collected.add(SubCandidate(subUrl, relName, scoreCandidate(relName, subUrl, 8, false)))
                             osCount++
                             if (osCount >= 10) break
                         }
@@ -1154,7 +1156,7 @@ class BGFLIXProvider : MainAPI() {
                         val rawSubUrl = item.optString(_Z.s("31uV"), "").trim()
                         val subName = item.optString(_Z.s("xEiUHg=="), _Z.s("ergo8WjHP5L+OAHwRZ8Gwvig"))
                         if (rawSubUrl.isNotBlank() && matchesEpisode(subName)) {
-                            collected.add(SubCandidate(rawSubUrl, subName, scoreCandidate(subName, 14, false)))
+                            collected.add(SubCandidate(rawSubUrl, subName, scoreCandidate(subName, rawSubUrl, 14, false)))
                         }
                     }
                 } catch (_: Exception) { }
@@ -1163,15 +1165,29 @@ class BGFLIXProvider : MainAPI() {
             listOf(_j0, _j1, _j2).awaitAll()
         }
 
-        val best = collected
+        val ranked = collected
             .distinctBy { it.url }
-            .maxByOrNull { it.score }
+            .sortedByDescending { it.score }
 
-        if (best != null) {
+        var chosen: SubCandidate? = null
+        for (cand in ranked.take(4)) {
+            val ok = try {
+                val res = app.get(cand.url, headers = _m0, timeout = 5)
+                res.code in 200..299 && res.text.length > 80 && res.text.contains(_Z.s("hwTH"))
+            } catch (_: Exception) {
+                false
+            }
+            if (ok) {
+                chosen = cand
+                break
+            }
+        }
+        val finalSub = chosen ?: ranked.firstOrNull()
+        if (finalSub != null) {
             subtitleCallback.invoke(
                 SubtitleFile(
                     lang = _Z.s("ergo8WjHP5L+OAHwRZ8Gwvig"),
-                    url = best.url
+                    url = finalSub.url
                 )
             )
         }
