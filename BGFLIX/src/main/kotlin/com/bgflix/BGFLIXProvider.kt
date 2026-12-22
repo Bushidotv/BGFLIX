@@ -1035,6 +1035,63 @@ class BGFLIXProvider : MainAPI() {
         episode: Int? = null,
         subtitleCallback: (SubtitleFile) -> Unit
     ) {
+        data class SubCandidate(
+            val url: String,
+            val label: String,
+            val score: Int
+        )
+
+        fun matchesEpisode(label: String): Boolean {
+            if (season == null || episode == null) return true
+            val low = label.lowercase()
+            val sxe = Regex(_Z.s("2QGlH8NNwxNToYwDvnv+JExj+RmXP9c=")).find(low)
+            if (sxe != null) {
+                val s = sxe.groupValues[1].toIntOrNull()
+                val e = sxe.groupValues[2].toIntOrNull()
+                return s == season && e == episode
+            }
+            val xFmt = Regex(_Z.s("9kvRJ9wH3g0c9fkIvEKyAxk0+0iNHpw=")).find(low)
+            if (xFmt != null) {
+                val s = xFmt.groupValues[1].toIntOrNull()
+                val e = xFmt.groupValues[2].toIntOrNull()
+                return s == season && e == episode
+            }
+            val numFmt = Regex("""(?:^|[.\s_-])([1-9]\d?)([0-9]{2})(?:[.\s_-]|$)""").find(low)
+            if (numFmt != null) {
+                val s = numFmt.groupValues[1].toIntOrNull()
+                val e = numFmt.groupValues[2].toIntOrNull()
+                if (s != null && e != null && s in 1..25 && e in 1..50 && !(s == 10 && e == 80) && !(s == 20 && e in 0..35) && !(s == 19 && e in 0..99)) {
+                    return s == season && e == episode
+                }
+            }
+            return true
+        }
+
+        fun scoreCandidate(label: String, srcBonus: Int, isAi: Boolean): Int {
+            val low = label.lowercase()
+            var sc = srcBonus
+            if (isAi) sc -= 5
+            if (low.contains(_Z.s("3UybVtwQ")) || low.contains(_Z.s("3UybH9Q=")) || low.contains(_Z.s("3UybCdEM")) || low.contains(_Z.s("3UybVsoVnw==")) ||
+                low.contains(_Z.s("hF6cGZY=")) || low.contains(_Z.s("y0SDFQ==")) || low.contains(_Z.s("xE/X")) || low.contains(_Z.s("zlqXCw==")) ||
+                low.contains(_Z.s("y12PCw==")) || low.contains(_Z.s("wkSYAw==")) || low.contains(_Z.s("x0iBVQ=="))) sc += 45
+            if (low.contains(_Z.s("yEWMCdkF")) || low.contains(_Z.s("yEWMVsodlg==")) || low.contains(_Z.s("yE2LEsg=")) ||
+                low.contains(_Z.s("yFuLEsg=")) || low.contains(_Z.s("2EyUDsA="))) sc += 40
+            if (low.contains(_Z.s("mxnBS8g=")) || low.contains(_Z.s("mxnBSw=="))) sc += 10
+            else if (low.contains(_Z.s("nRvJCw==")) || low.contains(_Z.s("nRvJ"))) sc += 6
+            if (season != null && episode != null) {
+                val epTag1 = _Z.s("2QzJSdwZyhEc7A==").format(season, episode)
+                val epTag2 = _Z.s("j02BXohOiw==").format(season, episode)
+                val epTag3 = _Z.s("jxnLH8BZ3xNK").format(season, episode)
+                if (low.contains(epTag1) || low.contains(epTag2) || low.contains(epTag3)) sc += 25
+            }
+            if (low.contains(_Z.s("wk2NDQ==")) || low.contains(_Z.s("2k2NDQ==")) || low.contains(_Z.s("zl+dCdEM"))) sc -= 10
+            if (low.contains(_Z.s("yUiU")) || low.contains(_Z.s("wk2aGtU=")) || low.contains(_Z.s("3lo=")) || low.contains(_Z.s("3kyVHssFgUI=")) ||
+                low.contains(_Z.s("3ko=")) || low.contains(_Z.s("2UqL"))) sc -= 50
+            return sc
+        }
+
+        val collected = java.util.Collections.synchronizedList(mutableListOf<SubCandidate>())
+
         coroutineScope {
             val _j0 = async {
                 try {
@@ -1045,18 +1102,13 @@ class BGFLIXProvider : MainAPI() {
                     }
                     val resp = app.get(url, timeout = 8).text
                     val arr = JSONObject(resp).optJSONArray(_Z.s("2VybD9EIg0Rd")) ?: return@async
-                    for (i in 0 until minOf(arr.length(), 10)) {
+                    for (i in 0 until minOf(arr.length(), 15)) {
                         val item = arr.optJSONObject(i) ?: continue
-                        val subUrl = item.optString(_Z.s("31uV"), "")
+                        val subUrl = item.optString(_Z.s("31uV"), "").trim()
                         val title = item.optString(_Z.s("3kCNF90="), _Z.s("+VCXGA=="))
-                        val aiTag = if (item.optBoolean(_Z.s("y0CmD8odgVJC6aQV8A=="), false)) _Z.s("inK4MpUvlk9N1Q==") else ""
-                        if (subUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438$aiTag ($title)",
-                                    url = subUrl
-                                )
-                            )
+                        val isAi = item.optBoolean(_Z.s("y0CmD8odgVJC6aQV8A=="), false)
+                        if (subUrl.isNotBlank() && matchesEpisode(title)) {
+                            collected.add(SubCandidate(subUrl, title, scoreCandidate(title, 18, isAi)))
                         }
                     }
                 } catch (_: Exception) { }
@@ -1076,18 +1128,13 @@ class BGFLIXProvider : MainAPI() {
                         val item = osArr.optJSONObject(i) ?: continue
                         val lang = item.optString(_Z.s("xkiXHA=="), "")
                         if (!lang.equals(_Z.s("yFyV"), ignoreCase = true)) continue
-                        val subUrl = item.optString(_Z.s("31uV"), "")
+                        val subUrl = item.optString(_Z.s("31uV"), "").trim()
                         val relName = item.optString(_Z.s("x0aPEt0uik1L6aMV2n+7HQ=="), "")
                             .ifBlank { item.optString(_Z.s("2VybD9EIg0Ro4bwV2n+7HQ=="), _Z.s("+VCXGA==")) }
-                        if (subUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = _Z.s("ergo8WjHP5L+OAHwRZ8Gwvig6B33c94S2Q==") + relName + _Z.s("gw=="),
-                                    url = subUrl
-                                )
-                            )
+                        if (subUrl.isNotBlank() && matchesEpisode(relName)) {
+                            collected.add(SubCandidate(subUrl, relName, scoreCandidate(relName, 8, false)))
                             osCount++
-                            if (osCount >= 8) break
+                            if (osCount >= 10) break
                         }
                     }
                 } catch (_: Exception) { }
@@ -1102,30 +1149,31 @@ class BGFLIXProvider : MainAPI() {
                     }
                     val subResp = app.get(subUrl, timeout = 10).text
                     val subArr = JSONObject(subResp).optJSONArray(_Z.s("2VybD9EIg0Rd")) ?: return@async
-                    for (i in 0 until subArr.length()) {
+                    for (i in 0 until minOf(subArr.length(), 10)) {
                         val item = subArr.optJSONObject(i) ?: continue
-                        val rawSubUrl = item.optString(_Z.s("31uV"))
+                        val rawSubUrl = item.optString(_Z.s("31uV"), "").trim()
                         val subName = item.optString(_Z.s("xEiUHg=="), _Z.s("ergo8WjHP5L+OAHwRZ8Gwvig"))
-                        val subId = item.optString(_Z.s("w00="), "")
-                        val srcTag = when {
-                            subId.contains(_Z.s("2Uib"), ignoreCase = true) -> _Z.s("+Rs=")
-                            subId.contains(_Z.s("30eYGMs="), ignoreCase = true) -> _Z.s("+Ro=")
-                            subId.contains(_Z.s("xkiXHw=="), ignoreCase = true) -> _Z.s("+R0=")
-                            else -> _Z.s("6G4=")
-                        }
-                        if (rawSubUrl.isNotBlank()) {
-                            subtitleCallback.invoke(
-                                SubtitleFile(
-                                    lang = "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438 ($srcTag - $subName)",
-                                    url = rawSubUrl
-                                )
-                            )
+                        if (rawSubUrl.isNotBlank() && matchesEpisode(subName)) {
+                            collected.add(SubCandidate(rawSubUrl, subName, scoreCandidate(subName, 14, false)))
                         }
                     }
                 } catch (_: Exception) { }
             }
 
             listOf(_j0, _j1, _j2).awaitAll()
+        }
+
+        val best = collected
+            .distinctBy { it.url }
+            .maxByOrNull { it.score }
+
+        if (best != null) {
+            subtitleCallback.invoke(
+                SubtitleFile(
+                    lang = _Z.s("ergo8WjHP5L+OAHwRZ8Gwvig"),
+                    url = best.url
+                )
+            )
         }
     }
 
