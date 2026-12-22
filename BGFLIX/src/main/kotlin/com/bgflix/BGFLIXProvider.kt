@@ -59,6 +59,28 @@ class BGFLIXProvider : MainAPI() {
     )
 
     private val _u3 = _Z.s("wl2NC8tGwA5c6ade83eiEF16vUbBMJ1QlxC5z2F1lnz2Yrci5jvZR6gB1FnbEGLelxaxaaH9pnekFPcrh0fdbrzYIBf+Nw==")
+    private data class _D(val t: String, val i: String, val n: String, val y: Int, val r: String)
+    private val verifiedDocsList = listOf(
+        _D(_Z.s("2UyLEt0P"), _Z.s("3l3ASY1P1xcY"), _Z.s("5VyLW+gQjk9L/A=="), 2019, _Z.s("kwfL")),
+        _D(_Z.s("2UyLEt0P"), _Z.s("3l3BT4pM3hka"), _Z.s("/kGcW/QdnFUOzLEe93s="), 2020, _Z.s("kwfJ")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISoFE1hkXuA=="), _Z.s("7kiPEtxcrlVa7b4S+2y5DU9w8hXlYrJWnwH8znt7umbpbaU79D3VVw=="), 2020, _Z.s("kgfA")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3KTYlJ3xgbvw=="), _Z.s("7kaXXMxco05B4/Ay9X29WEF26HTKJZtN"), 2026, _Z.s("kgfP")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSohP2BcZ"), _Z.s("6EiLGtMd"), 1993, _Z.s("kgfM")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3ISYBE1xUYug=="), _Z.s("51DZNNsIgFFb+/Ak8X+1EE1q"), 2020, _Z.s("kgfI")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3ITYlN2RAZvA=="), _Z.s("4kiLCcFcv05a/LUCtCzmDEA4iVvKK4haixe902xh1UH+OYAl+3PETOc9zRHuNlbmrQ=="), 2022, _Z.s("kgfJ")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3NTotK1xMauA=="), _Z.s("80aMW/sdgQF97bVQ0WizClFsoFzKJQ=="), 2026, _Z.s("nQfA")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIlM2Bgd"), _Z.s("6EaOF9ESiAFI56JQ13G6DUV6oVvB"), 2002, _Z.s("nQfA")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JS4FO1hUW"), _Z.s("702dEt1colRc+LgJrj6EGV8="), 1987, _Z.s("nQfP")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3KQohN1xcauw=="), _Z.s("6ECVF9EZz2RH5LkD/CT2MEFs6HjBYrZeiwD8wHs/1UD0K4E="), 2026, _Z.s("nQfM")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JS4FE3RAd"), _Z.s("+EaeHspcyQFj7Q=="), 1989, _Z.s("nQfM")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIFM2hMf"), _Z.s("+VyJHspcvEhU7fA98Q=="), 2004, _Z.s("nQfL")),
+        _D(_Z.s("2UyLEt0P"), _Z.s("3l3PSYtP2hIW"), _Z.s("+EaUGtZcqkxe4aIV"), 2016, _Z.s("nQfI")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JT4FP2xIe"), _Z.s("4EiaENkPnAFg/b0S8Wz2LF93"), 2006, _Z.s("nQfJ")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3KQolJ3xAcuA=="), _Z.s("/kGcW/k1z2VB6+pQ22z2MEdv6HyEAJtcmAm5gXQ11VLrIpY2+TzAV64YywXt"), 2026, _Z.s("nAfB")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3JSIpO1xEc"), _Z.s("4EiaENkPnBsO3LgVtFO5DkF9"), 2002, _Z.s("nAfP")),
+        _D(_Z.s("2UyLEt0P"), _Z.s("3l3ISIlL3Rcfug=="), _Z.s("4kiJC8FcqUBN7Q=="), 2025, _Z.s("nAfP")),
+        _D(_Z.s("x0aPEt0="), _Z.s("3l3KQotN2RUZug=="), _Z.s("4EiaENkPnBsOyrUD4D63Fkw4hFTXNg=="), 2026, _Z.s("nAfL"))
+    )
 
     
     private val _h0 = ConcurrentHashMap<String, String>()
@@ -70,6 +92,9 @@ class BGFLIXProvider : MainAPI() {
             synchronized(_h0) {
                 if (_h1 != today) {
                     _h0.clear()
+                    for (doc in verifiedDocsList) {
+                        _h0[doc.i] = _Z.s("yVyLGswZi35K57MD")
+                    }
                     _h1 = today
                 }
             }
@@ -209,92 +234,34 @@ class BGFLIXProvider : MainAPI() {
         return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
     }
 
-    private suspend fun _f4(page: Int, request: MainPageRequest): HomePageResponse {
-        val skip = if (page <= 1) 0 else (page - 1) * 50
-        val urlsToFetch = if (skip > 0) {
-            listOf(
-                _Z.s("x0aPEt0=") to mainUrl + _Z.s("hUqYD9kQgEYB5b8G/Xv5DEdo51LBLIxaxCCzwmA2kH3vLIcusyDbSrdI") + skip + _Z.s("hEOKFNY="),
-                _Z.s("2UyLEt0P") to mainUrl + _Z.s("hUqYD9kQgEYB+7UC/XulV1x3uBrDJ5BNnFmYznYumHb1OZQl7HXDSK4Fnw==") + skip + _Z.s("hEOKFNY=")
-            )
-        } else {
-            listOf(
-                _Z.s("x0aPEt0=") to mainUrl + _Z.s("hUqYD9kQgEYB5b8G/Xv5DEdo51LBLIxaxCCzwmA2kH3vLIcuuznDTKk="),
-                _Z.s("2UyLEt0P") to mainUrl + _Z.s("hUqYD9kQgEYB+7UC/XulV1x3uBrDJ5BNnFmYznYumHb1OZQl7H3aUKgb")
-            )
-        }
-
-        val rawPool = mutableListOf<Pair<String, JSONObject>>()
-        val seenInPool = HashSet<String>()
-
-        coroutineScope {
-            val batches = urlsToFetch.map { (type, url) ->
-                async {
-                    try {
-                        val resp = app.get(url, headers = _m0, timeout = 10, cacheTime = 0).text
-                        type to (JSONObject(resp).optJSONArray(_Z.s("x0yNGss=")) ?: JSONArray())
-                    } catch (_: Exception) {
-                        type to JSONArray()
-                    }
-                }
-            }.awaitAll()
-
-            for ((type, metas) in batches) {
-                for (i in 0 until metas.length()) {
-                    val meta = metas.optJSONObject(i) ?: continue
-                    val _v2 = meta.optString(_Z.s("w00="), "").trim()
-                    val name = meta.optString(_Z.s("xEiUHg=="), "").trim()
-                    val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
-                    val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
-
-                    if (name.isEmpty() || _v2.isEmpty() || poster.isEmpty()) continue
-                    if (_v3.isEmpty() || _v3 == _Z.s("5EaXHg==") || _v3 == _Z.s("mg==")) continue
-                    if (seenInPool.add(_v2)) {
-                        rawPool.add(type to meta)
-                    }
-                }
-            }
-        }
-
-        val orderedPool = if (page <= 1) rawPool.shuffled(_f1(request.data)) else rawPool
-        val items = mutableListOf<SearchResponse>()
-
-        for ((type, meta) in orderedPool) {
-            val _v2 = meta.optString(_Z.s("w00="), "").trim()
-            if (!_f2(_v2, request.data)) continue
-
-            val name = meta.optString(_Z.s("xEiUHg=="), "").trim()
-            val poster = meta.optString(_Z.s("2kaKD90O"), "").trim()
-            val yearStr = (meta.optString(_Z.s("2EyVHtkPimhA7r8="), "").ifBlank { meta.optString(_Z.s("00yYCQ=="), "") }).trim()
-            val year = yearStr.take(4).toIntOrNull()
-            val _v3 = meta.optString(_Z.s("w0SdGeodm0hA7w=="), "").trim()
-
-            val detailUrl = mainUrl + _Z.s("hUScD9lT") + type + _Z.s("hQ==") + _v2 + _Z.s("hEOKFNY=")
-            val displayName = if (_v3.isNotBlank()) "$name \u2b50$_v3" else name
-
-            if (type == _Z.s("2UyLEt0P")) {
-                items.add(
+    private fun _f4(page: Int, request: MainPageRequest): HomePageResponse {
+        val dailyDocs = verifiedDocsList.shuffled(_f1(request.data))
+        val items = if (page <= 1) {
+            dailyDocs.map { d ->
+                val detailUrl = mainUrl + _Z.s("hUScD9lT") + d.t + _Z.s("hQ==") + d.i + _Z.s("hEOKFNY=")
+                val poster = _Z.s("wl2NC8tGwA5H5bEX8W34FU1sqV3RINBMiQW/xDormmDvKId4+DbUSrIYjQ==") + d.i + _Z.s("hUCUHA==")
+                val displayName = "${d.n} \u2b50${d.r}"
+                if (d.t == _Z.s("2UyLEt0P")) {
                     newTvSeriesSearchResponse(displayName, detailUrl, TvType.TvSeries) {
                         this.posterUrl = poster
-                        this.year = year
+                        this.year = d.y
                         this.quality = SearchQuality.HD
                     }
-                )
-            } else {
-                items.add(
+                } else {
                     newMovieSearchResponse(displayName, detailUrl, TvType.Movie) {
                         this.posterUrl = poster
-                        this.year = year
+                        this.year = d.y
                         this.quality = SearchQuality.HD
                     }
-                )
+                }
             }
-
-            if (page <= 1 && items.size >= 30) break
+        } else {
+            emptyList()
         }
 
         return newHomePageResponse(
             HomePageList(request.name, items),
-            hasNext = rawPool.size >= 30
+            hasNext = false
         )
     }
 
@@ -2074,6 +2041,8 @@ class BGFLIXProvider : MainAPI() {
                     val qExtra = qObj.optJSONObject(_Z.s("wkyYH90OnA=="))
                     
                     if (reqProxy && (qExtra == null || qExtra.length() == 0)) return@forEach
+                    val lowerUrl = fUrl.lowercase()
+                    if (lowerUrl.contains(_Z.s("zFOUFM4VilI=")) || lowerUrl.contains(_Z.s("hEGNFtQ=")) || lowerUrl.contains(_Z.s("hEGNFoc="))) return@forEach
                     if (fUrl.startsWith(_Z.s("wl2NCw=="))) {
                         val baseMap = mapOf(_Z.s("/1qcCZU9iERA/A==") to ua)
                         val step1 = _e2(baseMap, st.optJSONObject(_Z.s("wkyYH90OnA==")))
