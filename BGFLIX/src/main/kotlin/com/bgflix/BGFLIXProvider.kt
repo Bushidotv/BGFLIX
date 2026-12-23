@@ -1934,15 +1934,20 @@ class BGFLIXProvider : MainAPI() {
                     false
                 }
             }
-            if (_j3.await()) {
-                foundAny = true
-            } else if (_v1 > 0) {
-                if (_f17(type, _v1, season, episode, callback)) {
-                    foundAny = true
-                } else if (_f18(type, _v1, season, episode, subtitleCallback, callback)) {
-                    foundAny = true
+            val vlJob = async {
+                if (_v1 > 0) {
+                    try {
+                        _f18(type, _v1, season, episode, subtitleCallback, callback)
+                    } catch (_: Exception) {
+                        false
+                    }
+                } else {
+                    false
                 }
             }
+            val cjOk = _j3.await()
+            val vlOk = vlJob.await()
+            foundAny = cjOk || vlOk
             _j4.await()
         }
 
