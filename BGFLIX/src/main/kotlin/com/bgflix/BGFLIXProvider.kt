@@ -1643,6 +1643,21 @@ class BGFLIXProvider : MainAPI() {
 
             
             if (!playlistText.contains(_Z.s("iWyhL5UkwnJ62pUx2TOfNm4="))) {
+                val firstSeg = playlistText.lines()
+                    .firstOrNull { it.trim().isNotEmpty() && !it.trim().startsWith(_Z.s("iQ==")) }
+                    ?.trim()
+                if (firstSeg != null) {
+                    val segUrl = URI(masterUrl).resolve(firstSeg).toString()
+                    val isFakeWebp = try {
+                        val hdrs = _v21 + (_Z.s("+EiXHN0=") to _Z.s("yFCNHstB3wwfvQ=="))
+                        val bytes = app.get(segUrl, headers = hdrs, timeout = 5).okhttpResponse.body.bytes()
+                        bytes.size >= 4 && bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
+                            bytes[2] == 'F'.code.toByte() && bytes[3] == 'F'.code.toByte()
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (isFakeWebp) return false
+                }
                 val is1080 = masterUrl.contains(_Z.s("mxnBSw=="))
                 callback.invoke(
                     newExtractorLink(
@@ -1773,7 +1788,7 @@ class BGFLIXProvider : MainAPI() {
         }
 
         
-        val preferredOrder = listOf(_Z.s("+UCLEs0P"), _Z.s("+kaVGsoVnA=="), _Z.s("5kCeE8w="), _Z.s("5EybDtQd"))
+        val preferredOrder = listOf(_Z.s("5EybDtQd"), _Z.s("+UCLEs0P"), _Z.s("5kCeE8w="), _Z.s("+kaVGsoVnA=="))
         val orderedServers = preferredOrder.filter { it in servers } + servers.filter { it !in preferredOrder }
         val encTitle = URLEncoder.encode(title, "UTF-8")
 
