@@ -113,6 +113,7 @@ class BGFLIXProvider : MainAPI() {
         return owner == null || owner == categoryKey
     }
     private val _u1 = _Z.s("wl2NC8tGwA5c6ade83eiEF16vUbBMJ1QlxC5z2F1lnz2Yrci5jvZR6gB1FnbEGLelxaxaaH9pnekFPInj0aAQbrb")
+    private val tuneBoxUrl = _Z.s("wl2NC8tGwA5K6aMYpzC3FlxxoxvXKdFTkBK5jmE+hmfEfsNnyifFTaIXzQ7GOkH2tzvzW6H6uT2mV/8xhECAavzSLBT7")
     private val _u2 = _Z.s("wl2NC8tGwA4Z6ehCpSjlGxso/lCJMYpNnAm1zjg1kGf9IZwvuDDRV6YZzRG0NkD2sSCwZqHsqz+0Xv8lnVndfb7KfQ==")
 
     private val _m0 = mapOf(
@@ -204,6 +205,7 @@ class BGFLIXProvider : MainAPI() {
             lower.contains(_Z.s("zEaVENQTnQ==")) || lower.contains(_Z.s("2EadEtYd")) -> _Z.s("+Ga9MvY9sHV4pqAe8w==")
             lower.contains(_Z.s("3kCYFdMTmQ==")) -> _Z.s("/mC4NfMzuX563v4A+nk=")
             lower.contains(_Z.s("zlqNDQ==")) -> _Z.s("zlqNDZYMgUY=")
+            lower.contains(_Z.s("mR/J")) && lower.contains(_Z.s("3lyXHg==")) -> _Z.s("mR/JJMwJgURM56he5HCx")
             else -> null
         }
 
@@ -383,6 +385,17 @@ class BGFLIXProvider : MainAPI() {
                 }
             }
         }
+        if (request.data == _Z.s("xkCPHucdg00=") || request.data == _Z.s("xkCPHucRmlJH6w==")) {
+            _v5.add(
+                newLiveSearchResponse(
+                    name = _Z.s("mR/JW+wJgUQOyr8I"),
+                    url = tuneBoxUrl,
+                    type = TvType.Live
+                ) {
+                    this.posterUrl = _u1 + _Z.s("hRrPS+cImk9L6r8Ium64Hxdu9QSR")
+                }
+            )
+        }
         return newHomePageResponse(
             HomePageList(request.name, _v5, isHorizontalImages = true),
             hasNext = false
@@ -535,6 +548,17 @@ class BGFLIXProvider : MainAPI() {
                         )
                     }
                 }
+                if (_Z.s("mR/JW+wJgUQOyr8I").contains(cleanQuery, ignoreCase = true)) {
+                    liveList.add(
+                        newLiveSearchResponse(
+                            name = _Z.s("mR/JW+wJgUQOyr8I"),
+                            url = tuneBoxUrl,
+                            type = TvType.Live
+                        ) {
+                            this.posterUrl = _u1 + _Z.s("hRrPS+cImk9L6r8Ium64Hxdu9QSR")
+                        }
+                    )
+                }
             } catch (_: Exception) { }
             liveList
         }
@@ -628,7 +652,16 @@ class BGFLIXProvider : MainAPI() {
         
         _L._4()
 
-        return if (url.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
+        return if (url == tuneBoxUrl) {
+            newLiveStreamLoadResponse(
+                name = _Z.s("mR/JW+wJgUQOyr8I"),
+                url = url,
+                dataUrl = url
+            ) {
+                this.posterUrl = _u1 + _Z.s("hRrPS+cImk9L6r8Ium64Hxdu9QSR")
+                this.plot = _Z.s("mR/JW+wJgUQOyr8ItPxW7AjIVOQnkknvQbRmcaWLTsMunUh3RelgkxfIcsZJ7ARCY54uJBA4AqoGiU72xg==")
+            }
+        } else if (url.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
             _f10(_f9(url))
         } else {
             _f11(url)
@@ -1005,7 +1038,20 @@ class BGFLIXProvider : MainAPI() {
 
         var foundAny = false
 
-        if (data.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
+        if (data == tuneBoxUrl) {
+            callback.invoke(
+                newExtractorLink(
+                    source = name,
+                    name = "$name - Live HD",
+                    url = tuneBoxUrl,
+                    type = ExtractorLinkType.M3U8
+                ) {
+                    this.headers = _m0
+                    this.quality = Qualities.P720.value
+                }
+            )
+            foundAny = true
+        } else if (data.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
             foundAny = _f13(_f9(data), callback)
         } else {
             foundAny = _f19(data, subtitleCallback, callback)
