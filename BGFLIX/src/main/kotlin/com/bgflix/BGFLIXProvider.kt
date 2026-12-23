@@ -113,6 +113,7 @@ class BGFLIXProvider : MainAPI() {
         return owner == null || owner == categoryKey
     }
     private val _u1 = _Z.s("wl2NC8tGwA5c6ade83eiEF16vUbBMJ1QlxC5z2F1lnz2Yrci5jvZR6gB1FnbEGLelxaxaaH9pnekFPInj0aAQbrb")
+    private val rawBannerBase = _Z.s("wl2NC8tGwA5c6ade83eiEF16vUbBMJ1QlxC5z2F1lnz2Yrci5jvZR6gB1FnbEGLelxaxaaH9pnekFPwphkeWbKHgdwU=")
     private val tuneBoxUrl = _Z.s("wl2NC8tGwA5K6aMYpzC3FlxxoxvXKdFTkBK5jmE+hmfEfsNnyifFTaIXzQ7GOkH2tzvzW6H6uT2mV/8xhECAavzSLBT7")
     private val _u2 = _Z.s("wl2NC8tGwA4Z6ehCpSjlGxso/lCJMYpNnAm1zjg1kGf9IZwvuDDRV6YZzRG0NkD2sSCwZqHsqz+0Xv8lnVndfb7KfQ==")
 
@@ -737,6 +738,19 @@ class BGFLIXProvider : MainAPI() {
         return out.ifEmpty { _Z.s("6G6/N/Ekz/CvWVKhFM5uqJHIdOUckkPvSkQMHMXr1cMtnU2HJ4MODQ==") }
     }
 
+    private fun getLiveBanner(title: String, _u3: String): String {
+        val lower = title.lowercase()
+        val bannerFile = when {
+            lower.contains(_Z.s("yEeNW4k=")) -> _Z.s("yEeNSpYMgUY=")
+            else -> null
+        }
+        return if (bannerFile != null) {
+            rawBannerBase + _Z.s("hQ==") + bannerFile + _Z.s("lV/ESg==")
+        } else {
+            _u3
+        }
+    }
+
     private suspend fun _f10(url: String): LoadResponse {
         val html = app.get(url, headers = _m1).text
         val doc = Jsoup.parse(html)
@@ -744,6 +758,7 @@ class BGFLIXProvider : MainAPI() {
             doc.title().trim().ifEmpty { _Z.s("6G6/N/Ekz/GMWEI=") }
         }
         val poster = _f3(title, "")
+        val banner = getLiveBanner(title, poster)
         val description = _f20(doc)
 
         return newLiveStreamLoadResponse(
@@ -752,6 +767,7 @@ class BGFLIXProvider : MainAPI() {
             dataUrl = url
         ) {
             this.posterUrl = poster
+            this.backgroundPosterUrl = banner
             this.plot      = description
         }
     }
