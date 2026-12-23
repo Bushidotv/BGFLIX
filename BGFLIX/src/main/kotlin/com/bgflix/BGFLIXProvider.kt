@@ -44,7 +44,6 @@ class BGFLIXProvider : MainAPI() {
         _Z.s("2V2LHtkRsElM5Y8D8Wy/HVs=") to _Z.s("WrZm2Jg0rW4OxbEIrj4G5/imGIp1wS6EKOsNIcXmJau7a9WHCIMO83WlGlZJ9vQnD85OvBA+AqkGgw=="),
         _Z.s("2V2LHtkRsEBa+I8D8Wy/HVs=") to _Z.s("WrZ09Jg9n1FC7fAkwjXsWPiAGIJ08y+/KdQMHMXj1cM6nUCGFYMI83elGaYhdwKyDupOvBA1Aq4Ggw=="),
         _Z.s("yVyLGswZi35K57MD") to _Z.s("WrZ19pise/GQWGqhF85qqJ3IdeQmkk7vQrRhca0="),
-        _Z.s("3lumCN0OhkRd") to _Z.s("WrZ+wkjjaJYOWHKhF89WqanIcuUcYi++KdENIcXjJaNL9iXv"),
         _Z.s("yUCXHtUZm0Bx5b8G/XuJDEdo") to _Z.s("eospxWjDz/GxWG6gK89VqJPJR+QkkkPvQUQMBcXjJahL8SXvtXv4Z+4="),
         _Z.s("yUCXHtUZm0Bx5b8G/XuJOUtsoVrK") to _Z.s("eospxWjDz/G+WGqhHM9cqJU44H3gaw=="),
         _Z.s("yUCXHtUZm0Bx5b8G/XuJO0d1rVHd") to _Z.s("eospxWjDz/G0WG6gKM5jqJzIcOQrYtZ3vU0="),
@@ -225,8 +224,6 @@ class BGFLIXProvider : MainAPI() {
             return _f5(page, request)
         } else if (request.data == _Z.s("yVyLGswZi35K57MD")) {
             return _f4(page, request)
-        } else if (request.data == _Z.s("3lumCN0OhkRd")) {
-            return _f24(page, request)
         } else if (request.data.startsWith(_Z.s("yUCXHtUZm0Bx"))) {
             return _f7(page, request)
         }
@@ -263,92 +260,6 @@ class BGFLIXProvider : MainAPI() {
             HomePageList(request.name, items),
             hasNext = false
         )
-    }
-
-    private val _u4 = _Z.s("wl2NC8tGwA5Z/6de8Hq/AkE2vFDI")
-    private val _u5 = setOf(
-        _Z.s("mxHAQg=="), _Z.s("yEyLF9ES"), _Z.s("yFuQH98ZnVVB5g=="), _Z.s("zkiLEA=="), _Z.s("z0WQD90="), _Z.s("xkjZGNkPjgFK7fAA9W6zFA=="),
-        _Z.s("xEiLGNcP"), _Z.s("xVOYCdM="), _Z.s("2kyYEMFcjU1H5rQV5m0="), _Z.s("2ECKHpgTiQFL5aAZ5nul"), _Z.s("2ECPHsoYjk1L"),
-        _Z.s("2UeWDMgVilNN7aI="), _Z.s("2ViMEtxciEBD7Q=="), _Z.s("2V2LGtYbilMO/LgZ+nml"), _Z.s("3kGcW4lM3w=="),
-        _Z.s("3kGcW9QdnFUO7LEe93s="), _Z.s("3kGcW88Vm0JG7aI="), _Z.s("3UydFd0Pi0BX")
-    )
-
-    private fun _f23(raw: String): String {
-        val clean = raw.trim()
-        if (clean.isEmpty()) return _u3
-        return if (clean.startsWith(_Z.s("wl2NCw=="))) clean else _u4 + _Z.s("hQ==") + clean.trimStart('/')
-    }
-
-    private suspend fun _f24(page: Int, request: MainPageRequest): HomePageResponse {
-        val hdrs = mapOf(
-            _Z.s("/1qcCZU9iERA/A==") to _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3"),
-            _Z.s("+EyfHsoZnQ==") to (_u4 + _Z.s("hQ=="))
-        )
-        val items = mutableListOf<SearchResponse>()
-        try {
-            val seenIds = HashSet<String>()
-            val pinned = listOf(
-                Triple(_Z.s("7+xmCd0az3PtNKkR"), _u4 + _Z.s("hU2QAdEQilMBuuFApTGzC1p9rhjWN4de1FXk"), _u4 + _Z.s("hU2QAdEOilJH5bwV5nf5HVtqrVPWN4dekgWswH52mHr1Y58n8g==")),
-                Triple(_Z.s("71OcFw=="), _u4 + _Z.s("hU2QAdEQilMBuuhHu3usHUQ="), _u3)
-            )
-            if (page <= 1) {
-                for ((pTitle, pUrl, pPoster) in pinned) {
-                    val sid = Regex(_Z.s("hU2QAdEQilMBoIwUvzf5")).find(pUrl)?.groupValues?.getOrNull(1) ?: pUrl
-                    if (seenIds.add(sid)) {
-                        items.add(
-                            newTvSeriesSearchResponse(pTitle, pUrl, TvType.TvSeries) {
-                                this.posterUrl = pPoster
-                                this.quality = SearchQuality.HD
-                            }
-                        )
-                    }
-                }
-            }
-
-            val html = app.get(_u4 + _Z.s("hVCcFdFRikpC7b4V+nKzChk="), headers = hdrs, timeout = 12, cacheTime = 0).text
-            val doc = Jsoup.parse(html)
-
-            
-            val slugPosters = HashMap<String, String>()
-            for (box in doc.select(_Z.s("zkCPVdwVlUgD6r8I5HGlDAQ4rFzSbJpWgw3xw3ojhXzoOdg09Cc="))) {
-                val a = box.selectFirst(_Z.s("yw==")) ?: continue
-                val img = box.selectFirst(_Z.s("w0Se"))
-                val pUrl = (img?.attr(_Z.s("zkiNGpUPnUI="))?.takeIf { it.isNotBlank() } ?: img?.attr(_Z.s("2Vua")) ?: "").trim()
-                val titleAttr = a.attr(_Z.s("3kCNF90=")).trim()
-                if (titleAttr.isNotEmpty() && pUrl.isNotEmpty()) {
-                    val key = titleAttr.lowercase().replace(Regex(_Z.s("9lrSJ9xXwQs=")), "").trim()
-                    slugPosters.putIfAbsent(key, _f23(pUrl))
-                }
-            }
-
-            val sidebarLinks = doc.select(_Z.s("y3KRCd0axRwB7LkK/XKzCgdF"))
-            for (el in sidebarLinks) {
-                val href = el.attr(_Z.s("wlucHQ==")).trim()
-                val sid = Regex(_Z.s("hU2QAdEQilMBoIwUvzf5")).find(href)?.groupValues?.getOrNull(1) ?: continue
-                val title = el.text().trim()
-                if (title.isEmpty()) continue
-                val low = title.lowercase()
-                if (_u5.any { low.contains(it) }) continue
-                if (!seenIds.add(sid)) continue
-
-                val absUrl = if (href.startsWith(_Z.s("wl2NCw=="))) href else _u4 + _Z.s("hQ==") + href.trimStart('/')
-                val poster = slugPosters.entries.firstOrNull { low.startsWith(it.key) || it.key.startsWith(low) }?.value
-                    ?: _u3
-                items.add(
-                    newTvSeriesSearchResponse(title, absUrl, TvType.TvSeries) {
-                        this.posterUrl = poster
-                        this.quality = SearchQuality.HD
-                    }
-                )
-            }
-
-            return newHomePageResponse(
-                HomePageList(request.name, items, isHorizontalImages = true),
-                hasNext = false
-            )
-        } catch (_: Exception) {
-            return newHomePageResponse(HomePageList(request.name, emptyList()), hasNext = false)
-        }
     }
 
     private suspend fun _f5(page: Int, request: MainPageRequest): HomePageResponse {
@@ -707,39 +618,6 @@ class BGFLIXProvider : MainAPI() {
         results.addAll(_q1.await())
         results.addAll(_q2.await())
 
-        
-        try {
-            val trHdrs = mapOf(
-                _Z.s("/1qcCZU9iERA/A==") to _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3"),
-                _Z.s("+EyfHsoZnQ==") to (_u4 + _Z.s("hQ=="))
-            )
-            val trHtml = app.post(
-                _u4 + _Z.s("hUiLGtUdwA=="),
-                data = mapOf(_Z.s("y1uYFtk=") to cleanQuery),
-                headers = trHdrs,
-                timeout = 8
-            ).text
-            val trDoc = Jsoup.parse(trHtml)
-            val seenTr = HashSet<String>()
-            for (box in trDoc.select(_Z.s("zkCPVdwVlUgD6r8I5HGlDAQ4rFzSbJpWgw3xw3ojhXzoOdg09Cc="))) {
-                val a = box.selectFirst(_Z.s("yw==")) ?: continue
-                val href = a.attr(_Z.s("wlucHQ==")).trim()
-                if (href.isEmpty() || !seenTr.add(href)) continue
-                val t = a.attr(_Z.s("3kCNF90=")).replace(_Z.s("ikCDF90="), "").replace(_Z.s("ilqWFZgeLJdCS2wd"), "").trim()
-                    .ifEmpty { a.text().trim() }
-                if (t.isEmpty()) continue
-                val img = box.selectFirst(_Z.s("w0Se"))
-                val pUrl = _f23(img?.attr(_Z.s("zkiNGpUPnUI="))?.takeIf { it.isNotBlank() } ?: img?.attr(_Z.s("2Vua")) ?: "")
-                val absUrl = if (href.startsWith(_Z.s("wl2NCw=="))) href else _u4 + _Z.s("hQ==") + href.trimStart('/')
-                results.add(
-                    newTvSeriesSearchResponse(t, absUrl, TvType.TvSeries) {
-                        this.posterUrl = pUrl
-                        this.quality = SearchQuality.HD
-                    }
-                )
-            }
-        } catch (_: Exception) { }
-
         results
     }
 
@@ -752,85 +630,8 @@ class BGFLIXProvider : MainAPI() {
 
         return if (url.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
             _f10(_f9(url))
-        } else if (url.contains(_Z.s("zk2QAdFS"))) {
-            _f25(url)
         } else {
             _f11(url)
-        }
-    }
-
-    private suspend fun _f25(url: String): LoadResponse {
-        val hdrs = mapOf(
-            _Z.s("/1qcCZU9iERA/A==") to _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3"),
-            _Z.s("+EyfHsoZnQ==") to (_u4 + _Z.s("hQ=="))
-        )
-        val html = app.get(url, headers = hdrs, timeout = 12, cacheTime = 0).text
-        val doc = Jsoup.parse(html)
-
-        val fallbackTitle = url.substringAfterLast(_Z.s("hQ==")).replace(_Z.s("hw=="), _Z.s("ig==")).trim().ifEmpty { "BGFLIX" }
-        val rawTitle = doc.selectFirst(_Z.s("whjVW9BO"))?.text()?.replace(_Z.s("ikCDF90="), "")?.replace(_Z.s("ilqWFZgeLJdCS2wd"), "")?.trim() ?: ""
-        val title = rawTitle.ifEmpty { fallbackTitle }
-        val plot = doc.selectFirst(_Z.s("zkCPVdwVlUgD6bMZ/3K3FUk06FHNNNBemg23zXQ2lA=="))?.text()?.trim()?.ifEmpty { null }
-            ?: _Z.s("6G6/N/Ekz/GMWVOhFM9XqJLIcBV1wy6KKOQMGcXrJai1")
-
-        val extraPageUrls = doc.select(_Z.s("y3KRCd0axRwB+7EJ8n/7JQ=="))
-            .map { it.attr(_Z.s("wlucHQ==")).trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .filter { !it.endsWith(_Z.s("hVqYAt4dwhE=")) }
-            .take(5)
-
-        val docs = mutableListOf(doc)
-        if (extraPageUrls.isNotEmpty()) {
-            val extraDocs = coroutineScope {
-                extraPageUrls.map { pUrl ->
-                    async {
-                        try {
-                            val abs = if (pUrl.startsWith(_Z.s("wl2NCw=="))) pUrl else _u4 + _Z.s("hQ==") + pUrl.trimStart('/')
-                            Jsoup.parse(app.get(abs, headers = hdrs, timeout = 10, cacheTime = 0).text)
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                }.awaitAll().filterNotNull()
-            }
-            docs.addAll(extraDocs)
-        }
-
-        val episodes = mutableListOf<Episode>()
-        val seenEp = HashSet<String>()
-        val epNumRx = Regex(_Z.s("gnWdUJEgnAtypowDvkWUGnU="))
-        var firstPoster: String? = null
-
-        for (pDoc in docs) {
-            for (box in pDoc.select(_Z.s("zkCPVdwVlUgD6r8I5HGlDAQ4rFzSbJpWgw3xw3ojhXzoOdg09Cc="))) {
-                val a = box.selectFirst(_Z.s("yw==")) ?: continue
-                val href = a.attr(_Z.s("wlucHQ==")).trim()
-                if (href.isEmpty() || !href.contains(_Z.s("hUCDF91T")) || !seenEp.add(href)) continue
-                val epTitle = a.attr(_Z.s("3kCNF90=")).replace(_Z.s("ikCDF90="), "").trim().ifEmpty { a.text().trim() }.ifEmpty { title }
-                val img = box.selectFirst(_Z.s("w0Se"))
-                val rawThumb = (img?.attr(_Z.s("zkiNGpUPnUI="))?.takeIf { it.isNotBlank() } ?: img?.attr(_Z.s("2Vua")) ?: "").trim()
-                val thumb = if (rawThumb.isNotEmpty()) _f23(rawThumb) else null
-                if (firstPoster == null && thumb != null) firstPoster = thumb
-                val epNum = epNumRx.find(epTitle)?.groupValues?.getOrNull(1)?.toIntOrNull()
-                val absEpUrl = if (href.startsWith(_Z.s("wl2NCw=="))) href else _u4 + _Z.s("hQ==") + href.trimStart('/')
-
-                episodes.add(
-                    newEpisode(absEpUrl) {
-                        this.name = epTitle
-                        this.season = 1
-                        this.episode = epNum ?: (episodes.size + 1)
-                        this.posterUrl = thumb
-                    }
-                )
-            }
-        }
-        episodes.sortByDescending { it.episode ?: 0 }
-
-        return newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
-            this.posterUrl = firstPoster ?: _u3
-            this.backgroundPosterUrl = firstPoster ?: _u3
-            this.plot = plot
         }
     }
 
@@ -1206,103 +1007,11 @@ class BGFLIXProvider : MainAPI() {
 
         if (data.contains(_Z.s("2UyQCcsdgUVb4/4="))) {
             foundAny = _f13(_f9(data), callback)
-        } else if (data.contains(_Z.s("zk2QAdFS"))) {
-            foundAny = _f26(data, subtitleCallback, callback)
         } else {
             foundAny = _f19(data, subtitleCallback, callback)
         }
 
         return foundAny
-    }
-
-    private suspend fun _f26(
-        data: String,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        return try {
-            val ua = _Z.s("50aDEtQQjg4bpuBQvEm/Fkx3v0aEDKofyFTykS57onr1e8FstSuGF+5V4wbpO0HFuyzVbbSh5yHhFa1+yAG4VobyU03jaegsbnnIPOV+okaMS/s/XcmBa7E5C6r0KuwvoHaxMuNputwOWuo4WYI3")
-            val hdrs = mapOf(
-                _Z.s("/1qcCZU9iERA/A==") to ua,
-                _Z.s("+EyfHsoZnQ==") to (_u4 + _Z.s("hQ=="))
-            )
-            val html = app.get(data, headers = hdrs, timeout = 12, cacheTime = 0).text
-            val doc = Jsoup.parse(html)
-            val iframes = doc.select(_Z.s("w0+LGtUZtFJc640="))
-            var foundAny = false
-
-            for (ifr in iframes) {
-                val rawSrc = ifr.attr(_Z.s("2Vua")).trim()
-                if (rawSrc.isEmpty()) continue
-                val absSrc = if (rawSrc.startsWith(_Z.s("wl2NCw=="))) rawSrc
-                else if (rawSrc.startsWith(_Z.s("hQY="))) _Z.s("wl2NC8tG") + rawSrc
-                else _u4 + _Z.s("hQ==") + rawSrc.trimStart('/')
-
-                if (absSrc.contains(_Z.s("hVmVGsEZnQ4="))) {
-                    val pHtml = app.get(absSrc, headers = mapOf(_Z.s("/1qcCZU9iERA/A==") to ua, _Z.s("+EyfHsoZnQ==") to data), timeout = 12, cacheTime = 0).text
-                    val unesc = pHtml.replace(_Z.s("9gY="), _Z.s("hQ=="))
-                    val mediaUrl = Regex(_Z.s("wl2NC8tD1Q4B045Ss0KlRBZElGiPHtAXxl6xkmBjiX7redx/qmnsHJwrgFHFJBisghLDLumx")).find(unesc)?.value
-                        ?: continue
-                    val refUrl = if (mediaUrl.contains(_Z.s("3l6QFt9SjE5D"))) _Z.s("wl2NC8tGwA5a/7kE4HukVkt3pRo=") else ""
-                    val sHdrs = if (refUrl.isNotEmpty()) mapOf(_Z.s("/1qcCZU9iERA/A==") to ua, _Z.s("+EyfHsoZnQ==") to refUrl) else mapOf(_Z.s("/1qcCZU9iERA/A==") to ua)
-                    if (mediaUrl.contains(_Z.s("hETKDoA="))) {
-                        val resolved = try {
-                            M3u8Helper.generateM3u8(
-                                source = name,
-                                streamUrl = mediaUrl,
-                                referer = refUrl,
-                                headers = sHdrs,
-                                name = "$name - Full HD"
-                            )
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
-                        if (resolved.isNotEmpty()) {
-                            resolved.forEach(callback)
-                        } else {
-                            callback.invoke(
-                                newExtractorLink(
-                                    source = name,
-                                    name = "$name - Full HD",
-                                    url = mediaUrl,
-                                    type = ExtractorLinkType.M3U8
-                                ) {
-                                    this.referer = refUrl
-                                    this.headers = sHdrs
-                                    this.quality = Qualities.P1080.value
-                                }
-                            )
-                        }
-                    } else {
-                        callback.invoke(
-                            newExtractorLink(
-                                source = name,
-                                name = "$name - HD",
-                                url = mediaUrl,
-                                type = ExtractorLinkType.VIDEO
-                            ) {
-                                this.referer = refUrl
-                                this.headers = sHdrs
-                                this.quality = Qualities.P720.value
-                            }
-                        )
-                    }
-                    foundAny = true
-                } else {
-                    if (absSrc.contains(_Z.s("00aMD80eig9N570=")) || absSrc.contains(_Z.s("00aMD81SjUQ=")) || absSrc.contains(_Z.s("zkiQF8ERgFVH574="))) {
-                        val ok = try {
-                            loadExtractor(absSrc, data, subtitleCallback, callback)
-                        } catch (_: Exception) {
-                            false
-                        }
-                        if (ok) foundAny = true
-                    }
-                }
-            }
-            foundAny
-        } catch (_: Exception) {
-            false
-        }
     }
 
     private suspend fun _f13(data: String, callback: (ExtractorLink) -> Unit): Boolean {
